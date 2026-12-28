@@ -17,10 +17,10 @@
       label,
       isPrivate: !!variant.isPrivate,
       imageId: String(variant.imageId || '').trim(),
-      imageData: String(variant.imageData || '').trim(),
+      imageData: sanitizeLocalMediaUrl(variant.imageData, 'image'),
       imageName: String(variant.imageName || '').trim(),
       portraitImageId: String(variant.portraitImageId || '').trim(),
-      portraitImageData: String(variant.portraitImageData || '').trim(),
+      portraitImageData: sanitizeLocalMediaUrl(variant.portraitImageData, 'image'),
       portraitImageName: String(variant.portraitImageName || '').trim(),
       media: Array.isArray(variant.media)
         ? variant.media.map(normalizePromptMedia).filter(Boolean)
@@ -35,7 +35,10 @@
     return {
       id,
       mediaId: String(media.mediaId || '').trim(),
-      data: String(media.data || '').trim(),
+      data: sanitizeLocalMediaUrl(
+        media.data,
+        String(media.mimeType || '').startsWith('video/') ? 'video' : 'image'
+      ),
       mimeType: String(media.mimeType || '').trim(),
       fileName: String(media.fileName || '').trim(),
     };
@@ -58,11 +61,11 @@
       // 기존 image* 필드는 기본 이미지 슬롯으로 보존한다.
       imageId: (prompt.imageId ?? '').trim(),
       // 레거시 데이터 호환용. 새 저장에서는 사용하지 않는다.
-      imageData: (prompt.imageData ?? '').trim(),
+      imageData: sanitizeLocalMediaUrl(prompt.imageData, 'image'),
       imageName: (prompt.imageName ?? '').trim(),
       portraitImageId: (prompt.portraitImageId ?? '').trim(),
       // 레거시 데이터 호환용. 새 저장에서는 사용하지 않는다.
-      portraitImageData: (prompt.portraitImageData ?? '').trim(),
+      portraitImageData: sanitizeLocalMediaUrl(prompt.portraitImageData, 'image'),
       portraitImageName: (prompt.portraitImageName ?? '').trim(),
       variants: Array.isArray(prompt.variants)
         ? prompt.variants.map(normalizePromptVariant).filter(Boolean)
@@ -237,18 +240,18 @@
       content: items.map(p => p.content).join(', '),
       imageId: (item.imageId ?? '').trim(),
       // 레거시 데이터 호환용. 새 저장에서는 사용하지 않는다.
-      imageData: (item.imageData ?? '').trim(),
+      imageData: sanitizeLocalMediaUrl(item.imageData, 'image'),
       imageName: (item.imageName ?? '').trim(),
       portraitImageId: (item.portraitImageId ?? '').trim(),
       // 레거시 데이터 호환용. 새 저장에서는 사용하지 않는다.
-      portraitImageData: (item.portraitImageData ?? '').trim(),
+      portraitImageData: sanitizeLocalMediaUrl(item.portraitImageData, 'image'),
       portraitImageName: (item.portraitImageName ?? '').trim(),
       // 편집용(editOnly) 대분류에서 사용하는 편집 전 이미지. 일반 조합에서는 비어 있다.
       beforeImageId: (item.beforeImageId ?? '').trim(),
-      beforeImageData: (item.beforeImageData ?? '').trim(),
+      beforeImageData: sanitizeLocalMediaUrl(item.beforeImageData, 'image'),
       beforeImageName: (item.beforeImageName ?? '').trim(),
       beforePortraitImageId: (item.beforePortraitImageId ?? '').trim(),
-      beforePortraitImageData: (item.beforePortraitImageData ?? '').trim(),
+      beforePortraitImageData: sanitizeLocalMediaUrl(item.beforePortraitImageData, 'image'),
       beforePortraitImageName: (item.beforePortraitImageName ?? '').trim(),
     };
   }
@@ -257,7 +260,7 @@
     const itemImages = Object.fromEntries(
       Object.entries(item.itemImages && typeof item.itemImages === 'object' ? item.itemImages : {}).map(([itemId, image]) => [itemId, {
         imageId: String(image?.imageId || '').trim(),
-        imageData: String(image?.imageData || '').trim(),
+        imageData: sanitizeLocalMediaUrl(image?.imageData, 'image'),
         imageName: String(image?.imageName || '').trim(),
       }])
     );
@@ -271,10 +274,10 @@
       content: String(item.content || '').trim(),
       itemImages,
       imageId: String(item.imageId || '').trim(),
-      imageData: String(item.imageData || '').trim(),
+      imageData: sanitizeLocalMediaUrl(item.imageData, 'image'),
       imageName: String(item.imageName || '').trim(),
       portraitImageId: String(item.portraitImageId || '').trim(),
-      portraitImageData: String(item.portraitImageData || '').trim(),
+      portraitImageData: sanitizeLocalMediaUrl(item.portraitImageData, 'image'),
       portraitImageName: String(item.portraitImageName || '').trim(),
       comboImagePosition: item.comboImagePosition === 'end' ? 'end' : 'start',
     };

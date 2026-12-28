@@ -1,3 +1,30 @@
+  function bindAssetAdminActions(container) {
+    if (!container) return;
+    container.querySelectorAll('[data-admin-action]').forEach(button => {
+      button.addEventListener('click', () => {
+        const promptId = button.dataset.promptId;
+        const variantId = button.dataset.variantId;
+        switch (button.dataset.adminAction) {
+          case 'add-variant':
+            openAssetVariantModal(promptId);
+            break;
+          case 'edit-variant':
+            openAssetVariantModal(promptId, variantId);
+            break;
+          case 'delete-variant':
+            deleteAssetVariant(promptId, variantId);
+            break;
+          case 'add-media':
+            openAssetMediaModal(promptId, variantId);
+            break;
+          case 'delete-media':
+            deleteAssetMedia(promptId, variantId, button.dataset.mediaId);
+            break;
+        }
+      });
+    });
+  }
+
   function renderLibraryHeader() {
     const title = document.getElementById('library-title');
     if (!title) return;
@@ -15,6 +42,7 @@
     if (selectedChipsTitle) {
       selectedChipsTitle.textContent = isCustomComboMode ? '커스텀 콤보 카드' : '선택된 프롬프트';
     }
+
     if (workspaceTitle) {
       const nextTitle = isAssetTab ? '에셋 관리' : (isComboTab ? '커스텀 저장소' : '프롬프트 저장소');
       const titleState = isAssetTab ? 'asset' : (isComboTab ? (isCustomComboMode ? 'custom-combo' : 'combo') : 'prompt');
@@ -243,16 +271,16 @@
               <div class="asset-management-detail-variations-header">
                 <div class="asset-management-detail-variations-title">다른 버전</div>
                 <div class="asset-management-detail-variation-actions">
-                  <button class="asset-management-detail-add" type="button" onclick="openAssetVariantModal('${esc(activePrompt.id)}')">+ 버전 추가</button>
-                  <button class="asset-management-detail-add" type="button" onclick="openAssetMediaModal('${esc(activePrompt.id)}', '${esc(activeAssetVariantId)}')">+ 미디어 추가</button>
+                  <button class="asset-management-detail-add" type="button" data-asset-action="add-variant" data-prompt-id="${esc(activePrompt.id)}">+ 버전 추가</button>
+                  <button class="asset-management-detail-add" type="button" data-asset-action="add-media" data-prompt-id="${esc(activePrompt.id)}" data-variant-id="${esc(activeAssetVariantId)}">+ 미디어 추가</button>
                   <button class="asset-management-detail-back" type="button" aria-label="에셋 목록으로 돌아가기">목록으로</button>
                 </div>
               </div>
               <div class="asset-management-variation-grid">
                 ${variations.map(variation => `
-                  <button class="asset-management-variation-card${activeAssetVariantId === variation.id ? ' active' : ''}" type="button" data-variant-id="${variation.id}" data-orientation="${assetImageOrientation}">
+                  <button class="asset-management-variation-card${activeAssetVariantId === variation.id ? ' active' : ''}" type="button" data-variant-id="${esc(variation.id)}" data-orientation="${assetImageOrientation}">
                     ${variation.src
-                      ? `<img src="${variation.src}" alt="${esc(variation.label)}" />`
+                      ? `<img src="${esc(variation.src)}" alt="${esc(variation.label)}" />`
                       : `<span class="empty-state image-empty">${variation.hasImage
                         ? '이미지 로딩 중'
                         : '<span class="asset-management-missing-mark" aria-label="미수집 버전">?</span>'}</span>`}
@@ -282,6 +310,12 @@
         view.classList.add('asset-detail-entering');
       }
       view.querySelector('.asset-management-detail-back')?.addEventListener('click', closeAssetPromptDetail);
+      view.querySelector('[data-asset-action="add-variant"]')?.addEventListener('click', event => {
+        openAssetVariantModal(event.currentTarget.dataset.promptId);
+      });
+      view.querySelector('[data-asset-action="add-media"]')?.addEventListener('click', event => {
+        openAssetMediaModal(event.currentTarget.dataset.promptId, event.currentTarget.dataset.variantId);
+      });
       view.querySelectorAll('[data-asset-tag]').forEach(tag => {
         tag.addEventListener('click', () => setAssetTagFilter(tag.dataset.assetTag));
       });
@@ -612,13 +646,14 @@
           <h3>${esc(prompt.content || '이름 없는 에셋')}</h3>
           <span>${esc(prompt.description || '')}</span>
         </div>
-        <button class="btn btn-secondary btn-sm" type="button" onclick="openAssetVariantModal('${esc(prompt.id)}')">+ 버전 추가</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-admin-action="add-variant" data-prompt-id="${esc(prompt.id)}">+ 버전 추가</button>
       </div>
       <div class="asset-media-manager-versions">
         ${renderAssetAdminVersion(prompt, null)}
         ${visibleVariants.map(variant => renderAssetAdminVersion(prompt, variant)).join('')}
       </div>
     `;
+    bindAssetAdminActions(main);
   }
 
   function renderAssetAdminVersion(prompt, variant) {
@@ -633,16 +668,16 @@
           <div>
             ${isBase
               ? ''
-              : `<button class="btn btn-secondary btn-sm" type="button" onclick="openAssetVariantModal('${esc(prompt.id)}', '${esc(id)}')">수정</button>
-                 <button class="btn btn-reset-soft btn-sm" type="button" onclick="deleteAssetVariant('${esc(prompt.id)}', '${esc(id)}')">삭제</button>`}
-            <button class="btn btn-secondary btn-sm" type="button" onclick="openAssetMediaModal('${esc(prompt.id)}', '${esc(id)}')">+ 미디어</button>
+              : `<button class="btn btn-secondary btn-sm" type="button" data-admin-action="edit-variant" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}">수정</button>
+                 <button class="btn btn-reset-soft btn-sm" type="button" data-admin-action="delete-variant" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}">삭제</button>`}
+            <button class="btn btn-secondary btn-sm" type="button" data-admin-action="add-media" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}">+ 미디어</button>
           </div>
         </div>
         <div class="asset-admin-media-list">
           ${media.map(entry => `
             <div class="asset-admin-media-row">
               <span>${esc(entry.fileName || entry.mimeType || '미디어')}</span>
-              <button class="btn btn-reset-soft btn-sm" type="button" onclick="deleteAssetMedia('${esc(prompt.id)}', '${esc(id)}', '${esc(entry.id)}')">삭제</button>
+              <button class="btn btn-reset-soft btn-sm" type="button" data-admin-action="delete-media" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-media-id="${esc(entry.id)}">삭제</button>
             </div>
           `).join('') || '<span class="asset-admin-media-empty">연결된 미디어가 없습니다.</span>'}
         </div>

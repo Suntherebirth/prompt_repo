@@ -320,7 +320,8 @@
       ? [prompt.portraitImageData, prompt.imageData]
       : [prompt.imageData, prompt.portraitImageData];
     for (const imageData of imageDataCandidates) {
-      if (imageData) return imageData;
+      const safeSource = sanitizeLocalMediaUrl(imageData, 'image');
+      if (safeSource) return safeSource;
     }
 
     const imageIdCandidates = preferPortrait

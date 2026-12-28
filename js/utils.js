@@ -50,7 +50,23 @@
 
   // ── Escape HTML ──
   function esc(s) {
-    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeLocalMediaUrl(value, type = 'image') {
+    const source = String(value || '').trim();
+    if (!source) return '';
+    if (/^blob:/i.test(source)) return source;
+    const allowedImage = /^data:image\/(?:png|jpe?g|gif|webp|avif|bmp);base64,[a-z0-9+/=\s]+$/i;
+    const allowedSvg = /^data:image\/svg\+xml(?:;charset=utf-8)?,[a-z0-9%+\/=._!~*'()-]+$/i;
+    const allowedVideo = /^data:video\/(?:mp4|webm|ogg);base64,[a-z0-9+/=\s]+$/i;
+    if (type === 'video') return allowedVideo.test(source) ? source : '';
+    return allowedImage.test(source) || allowedSvg.test(source) ? source : '';
   }
 
   function bindPressAction(element, handler) {

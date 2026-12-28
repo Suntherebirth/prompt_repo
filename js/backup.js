@@ -184,23 +184,7 @@
     );
     const nextComposed = composedEntries.map(item => normalizeComposedPrompt(item, composedSourceById)).filter(Boolean);
     const nextCustomCombos = Array.isArray(parsed.customCombos)
-      ? parsed.customCombos.filter(item => item && item.id).map(item => ({
-        id: item.id,
-        mainCategory: '콤보',
-        subCategory: String(item.subCategory || '').trim(),
-        isPrivate: !!item.isPrivate,
-        category: '콤보',
-        items: Array.isArray(item.items) ? item.items.filter(Boolean) : [],
-        content: String(item.content || '').trim(),
-        itemImages: item.itemImages && typeof item.itemImages === 'object' ? item.itemImages : {},
-        imageId: String(item.imageId || '').trim(),
-        imageData: String(item.imageData || '').trim(),
-        imageName: String(item.imageName || '').trim(),
-        portraitImageId: String(item.portraitImageId || '').trim(),
-        portraitImageData: String(item.portraitImageData || '').trim(),
-        portraitImageName: String(item.portraitImageName || '').trim(),
-        comboImagePosition: item.comboImagePosition === 'end' ? 'end' : 'start',
-      }))
+      ? parsed.customCombos.filter(item => item && item.id).map(normalizeCustomCombo)
       : [];
     const nextHidden = Array.isArray(parsed.hiddenMainCategories) ? parsed.hiddenMainCategories.filter(Boolean) : [];
     const nextCategoryConfig = parsed.categoryConfig && typeof parsed.categoryConfig === 'object' ? parsed.categoryConfig : null;
