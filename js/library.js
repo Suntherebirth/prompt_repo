@@ -74,9 +74,17 @@
 
   function getAssetVariantOptions() {
     const options = [{ id: 'base', label: '기본 모습' }];
+    const hiddenVariantIds = new Set();
+    if (isPrivateStealthModeEnabled()) {
+      prompts.forEach(prompt => {
+        (prompt.variants || []).forEach(variant => {
+          if (variant.isPrivate) hiddenVariantIds.add(variant.id);
+        });
+      });
+    }
     prompts.forEach(prompt => {
       (Array.isArray(prompt.variants) ? prompt.variants : []).forEach(variant => {
-        if (variant.isPrivate && isPrivateStealthModeEnabled()) return;
+        if (hiddenVariantIds.has(variant.id)) return;
         if (!options.some(option => option.id === variant.id)) {
           options.push({ id: variant.id, label: variant.label });
         }
