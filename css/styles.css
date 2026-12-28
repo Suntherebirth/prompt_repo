@@ -1002,6 +1002,8 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: nowrap;
+      min-width: 0;
     }
 
     .asset-management-detail-add {
@@ -1022,12 +1024,47 @@
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 14px;
+      flex-wrap: nowrap;
+    }
+
+    .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variations-header {
+      align-items: center;
+      flex-direction: row;
+      gap: 6px;
+    }
+
+    .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variation-actions {
+      width: auto;
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variation-actions > button {
+      width: 100%;
+      padding-right: 5px;
+      padding-left: 5px;
+      white-space: nowrap;
+      font-size: 0.68rem;
+    }
+
+    .asset-management-detail-variations-title {
+      min-width: max-content;
+      white-space: nowrap;
+      height: 34px;
+      display: flex;
+      align-items: center;
     }
 
     .asset-management-variation-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
+    }
+
+    .asset-management-view[data-image-orientation="landscape"] .asset-management-variation-grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
     }
 
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-layout {
@@ -1125,12 +1162,24 @@
 
     .asset-management-variation-card[data-orientation="landscape"] {
       min-height: 0;
+      aspect-ratio: auto;
+      align-self: start;
     }
 
     .asset-management-variation-card[data-orientation="landscape"] img,
     .asset-management-variation-card[data-orientation="landscape"] .empty-state {
       width: 100%;
+      height: auto;
       aspect-ratio: 4 / 3;
+    }
+
+    .asset-management-variation-card[data-orientation="landscape"] > span:last-child {
+      min-height: 32px;
+      padding: 6px 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2;
     }
 
     .asset-management-variation-card > span:last-child {

@@ -271,9 +271,9 @@
               <div class="asset-management-detail-variations-header">
                 <div class="asset-management-detail-variations-title">다른 버전</div>
                 <div class="asset-management-detail-variation-actions">
-                  <button class="asset-management-detail-add" type="button" data-asset-action="add-variant" data-prompt-id="${esc(activePrompt.id)}">+ 버전 추가</button>
-                  <button class="asset-management-detail-add" type="button" data-asset-action="add-media" data-prompt-id="${esc(activePrompt.id)}" data-variant-id="${esc(activeAssetVariantId)}">+ 미디어 추가</button>
-                  <button class="asset-management-detail-back" type="button" aria-label="에셋 목록으로 돌아가기">목록으로</button>
+                  <button class="asset-management-detail-add" type="button" data-asset-action="add-variant" data-prompt-id="${esc(activePrompt.id)}">+ 버전</button>
+                  <button class="asset-management-detail-add" type="button" data-asset-action="add-media" data-prompt-id="${esc(activePrompt.id)}" data-variant-id="${esc(activeAssetVariantId)}">+ 미디어</button>
+                  <button class="asset-management-detail-back" type="button" aria-label="에셋 목록으로 돌아가기">목록</button>
                 </div>
               </div>
               <div class="asset-management-variation-grid">
