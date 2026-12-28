@@ -6303,6 +6303,15 @@
       display: flex;
     }
 
+    #asset-variant-modal,
+    #asset-media-modal {
+      z-index: 10020;
+    }
+
+    #asset-media-manager-modal {
+      z-index: 9998;
+    }
+
     .modal-card {
       width: min(560px, 100%);
       max-height: calc(100vh - 40px);

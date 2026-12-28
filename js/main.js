@@ -63,14 +63,23 @@
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      if (document.getElementById('asset-variant-modal')?.classList.contains('open')) {
+        closeAssetVariantModal();
+        return;
+      }
+      if (document.getElementById('asset-media-modal')?.classList.contains('open')) {
+        closeAssetMediaModal();
+        return;
+      }
+      if (document.getElementById('asset-media-manager-modal')?.classList.contains('open')) {
+        closeAssetMediaManagerModal();
+        return;
+      }
       closeAddPromptModal();
       closeSaveComposedModal();
       closeCategoryManageModal();
       closeSettingsDrawer();
       closeImageViewer();
-      closeAssetVariantModal();
-      closeAssetMediaModal();
-      closeAssetMediaManagerModal();
     }
   });
 
