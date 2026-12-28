@@ -140,6 +140,9 @@
       isCoreCategoryWideCardEnabled,
       isLargeItemGridEnabled,
       isExportMetadataSanitizationEnabled,
+      assetGridColumns,
+      assetImageOrientation,
+      showMissingAssetVersions,
     };
   }
 
@@ -175,6 +178,9 @@
     setPrivateStealthMode(true);
     isExportMetadataSanitizationEnabled = storedSettings?.isExportMetadataSanitizationEnabled
       ?? localStorage.getItem(EXPORT_METADATA_SANITIZATION_KEY) !== '0';
+    setAssetGridColumns(storedSettings?.assetGridColumns ?? 5);
+    setAssetImageOrientation(storedSettings?.assetImageOrientation ?? 'portrait');
+    setShowMissingAssetVersions(storedSettings?.showMissingAssetVersions ?? false);
     saveSettings();
   }
 

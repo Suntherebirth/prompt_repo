@@ -24,16 +24,20 @@
   function renderImageViewer() {
     const modal = document.getElementById('image-viewer-modal');
     const image = document.getElementById('image-viewer-image');
+    const video = document.getElementById('image-viewer-video');
     const stage = modal?.querySelector('.image-viewer-stage');
     const transition = document.getElementById('image-viewer-transition');
     const transitionFrom = document.getElementById('image-viewer-transition-from');
     const transitionTo = document.getElementById('image-viewer-transition-to');
-    if (!modal || !image || !stage || !transition || !transitionFrom || !transitionTo) return;
+    if (!modal || !image || !video || !stage || !transition || !transitionFrom || !transitionTo) return;
+    if (imageViewerMediaTimer) window.clearTimeout(imageViewerMediaTimer);
+    imageViewerMediaTimer = null;
 
     const activeEntry = getActiveImageViewerEntry();
     const current = activeEntry?.current || null;
     const gallery = activeEntry?.gallery || (current ? [current] : []);
     const isTransition = !!current?.transition?.fromSrc && !!current?.transition?.toSrc;
+    const isVideo = current?.mimeType?.startsWith('video/');
     const isOpen = !!(current?.src || isTransition);
 
     modal.classList.toggle('open', isOpen);
@@ -41,24 +45,52 @@
     if (isOpen) {
       if (isTransition) {
         image.removeAttribute('src');
+        video.pause();
+        video.removeAttribute('src');
         transitionFrom.src = current.transition.fromSrc;
         transitionFrom.alt = current.transition.fromAlt || '시작 이미지';
         transitionTo.src = current.transition.toSrc;
         transitionTo.alt = current.transition.toAlt || '마지막 이미지';
       } else {
-        image.src = current.src;
-        image.alt = current.alt || '설명 이미지';
+        if (isVideo) {
+          image.removeAttribute('src');
+          video.src = current.src;
+          video.muted = true;
+          video.playsInline = true;
+          video.autoplay = true;
+          video.loop = activeEntry?.gallery?.length === 1;
+          video.currentTime = 0;
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+          video.removeAttribute('src');
+          image.src = current.src;
+          image.alt = current.alt || '설명 이미지';
+        }
         transitionFrom.removeAttribute('src');
         transitionTo.removeAttribute('src');
       }
       resetImageViewerTransform();
+      stage.classList.toggle('is-video-viewer', isVideo);
+      if (current?.autoPlay && !isVideo && activeEntry?.gallery?.length > 1) {
+        imageViewerMediaTimer = window.setTimeout(() => navigateImageViewer(1), 4000);
+      }
     } else {
       image.removeAttribute('src');
       image.alt = '';
       transitionFrom.removeAttribute('src');
       transitionTo.removeAttribute('src');
+      video.pause();
+      video.removeAttribute('src');
+      stage.classList.remove('is-video-viewer');
       resetImageViewerTransform();
     }
+
+  }
+
+  function handleImageViewerMediaEnded() {
+    if (!activeImageViewer?.autoPlay) return;
+    navigateImageViewer(1);
   }
 
   function clampImageViewerScale(scale) {

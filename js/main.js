@@ -68,6 +68,8 @@
       closeCategoryManageModal();
       closeSettingsDrawer();
       closeImageViewer();
+      closeAssetVariantModal();
+      closeAssetMediaModal();
     }
   });
 
@@ -312,6 +314,10 @@
   imageViewerImage.addEventListener('pointermove', onImageViewerPointerMove);
   imageViewerImage.addEventListener('pointerup', onImageViewerPointerEnd);
   imageViewerImage.addEventListener('pointercancel', onImageViewerPointerEnd);
+
+  const imageViewerVideo = document.getElementById('image-viewer-video');
+  imageViewerVideo.addEventListener('click', handleImageViewerImageTap);
+  imageViewerVideo.addEventListener('ended', handleImageViewerMediaEnded);
 
   const imageViewerTransition = document.getElementById('image-viewer-transition');
   imageViewerTransition.addEventListener('click', handleImageViewerImageTap);

@@ -53,7 +53,14 @@
   function renderSettingsDrawer() {
     const drawer = document.getElementById('settings-drawer');
     const trigger = document.getElementById('settings-trigger-btn');
+    const title = document.getElementById('settings-drawer-title');
+    const workspaceView = document.getElementById('workspace-settings-view');
+    const assetView = document.getElementById('asset-settings-view');
     if (!drawer || !trigger) return;
+    const isAssetSettings = leftPanelTab === 'asset';
+    if (title) title.textContent = isAssetSettings ? '에셋 관리 설정' : '설정';
+    if (workspaceView) workspaceView.hidden = isAssetSettings;
+    if (assetView) assetView.hidden = !isAssetSettings;
     drawer.classList.toggle('open', isSettingsDrawerOpen);
     trigger.classList.toggle('active', isSettingsDrawerOpen);
     trigger.setAttribute('aria-expanded', isSettingsDrawerOpen ? 'true' : 'false');
@@ -129,13 +136,15 @@
   }
 
   function closeImageViewer() {
+    if (imageViewerMediaTimer) window.clearTimeout(imageViewerMediaTimer);
+    imageViewerMediaTimer = null;
     activeImageViewer = null;
     imageViewerLastGestureAt = 0;
     renderImageViewer();
   }
 
   function handleImageViewerBackdrop(e) {
-    if (e.target.id === 'image-viewer-modal') {
+    if (e.target.id === 'image-viewer-modal' || e.target.classList?.contains('image-viewer-stage')) {
       closeImageViewer();
     }
   }
@@ -363,6 +372,80 @@
   function toggleSettingsDrawer() {
     isSettingsDrawerOpen = !isSettingsDrawerOpen;
     renderSettingsDrawer();
+  }
+
+  function normalizeAssetGridColumns(value) {
+    const columns = Number.parseInt(value, 10);
+    return Number.isInteger(columns) && columns >= 2 && columns <= 6 ? columns : 5;
+  }
+
+  function renderAssetGridSettings() {
+    document.documentElement.style.setProperty('--asset-grid-columns', String(assetGridColumns));
+    document.querySelectorAll('[data-asset-grid-columns]').forEach(button => {
+      const isActive = Number(button.dataset.assetGridColumns) === assetGridColumns;
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+  }
+
+  function renderAssetMissingVersionsToggle() {
+    const button = document.getElementById('asset-missing-variant-toggle-btn');
+    if (!button) return;
+    button.classList.toggle('active', showMissingAssetVersions);
+    button.setAttribute('aria-pressed', showMissingAssetVersions ? 'true' : 'false');
+    button.textContent = showMissingAssetVersions ? '없는 버전 표시 켜짐' : '없는 버전 표시 꺼짐';
+  }
+
+  function setShowMissingAssetVersions(enabled, options = {}) {
+    showMissingAssetVersions = enabled === true || enabled === '1' || enabled === 1;
+    renderAssetMissingVersionsToggle();
+    saveSettings();
+    renderAssetManagement();
+    if (options.notify) {
+      showToast(showMissingAssetVersions ? '없는 버전 카드도 표시합니다' : '없는 버전 카드를 숨깁니다');
+    }
+  }
+
+  function toggleAssetMissingVersions() {
+    setShowMissingAssetVersions(!showMissingAssetVersions, { notify: true });
+  }
+
+  function setAssetGridColumns(columns, options = {}) {
+    assetGridColumns = normalizeAssetGridColumns(columns);
+    renderAssetGridSettings();
+    saveSettings();
+    if (options.notify) showToast(`에셋 그리드를 ${assetGridColumns}열로 표시합니다`);
+  }
+
+  function normalizeAssetImageOrientation(orientation) {
+    return orientation === 'landscape' ? 'landscape' : 'portrait';
+  }
+
+  function setAssetImageOrientation(orientation, options = {}) {
+    const previousOrientation = assetImageOrientation;
+    assetImageOrientation = normalizeAssetImageOrientation(orientation);
+    saveSettings();
+    renderAssetManagement();
+    renderLibraryHeader();
+    if (previousOrientation !== assetImageOrientation) animateAssetImageChange();
+    if (options.notify) {
+      showToast(`에셋 이미지를 ${assetImageOrientation === 'landscape' ? '가로' : '세로'}로 표시합니다`);
+    }
+  }
+
+  function toggleAssetImageOrientation() {
+    setAssetImageOrientation(assetImageOrientation === 'portrait' ? 'landscape' : 'portrait', { notify: true });
+  }
+
+  function toggleAssetSortOrder() {
+    activePromptTagSort = activePromptTagSort === 'birth'
+      ? 'name'
+      : activePromptTagSort === 'name'
+        ? 'height'
+        : 'birth';
+    shouldAnimatePromptTagSort = true;
+    renderAssetManagement();
+    renderLibraryHeader();
   }
 
   function openCategoryManageFromSettings() {

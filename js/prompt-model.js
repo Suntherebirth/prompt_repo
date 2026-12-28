@@ -7,6 +7,39 @@
     return uniqueInOrder(values.map(tag => String(tag).trim()).filter(Boolean));
   }
 
+  function normalizePromptVariant(variant) {
+    if (!variant || typeof variant !== 'object') return null;
+    const id = String(variant.id || '').trim();
+    const label = String(variant.label || '').trim();
+    if (!id || !label) return null;
+    return {
+      id,
+      label,
+      imageId: String(variant.imageId || '').trim(),
+      imageData: String(variant.imageData || '').trim(),
+      imageName: String(variant.imageName || '').trim(),
+      portraitImageId: String(variant.portraitImageId || '').trim(),
+      portraitImageData: String(variant.portraitImageData || '').trim(),
+      portraitImageName: String(variant.portraitImageName || '').trim(),
+      media: Array.isArray(variant.media)
+        ? variant.media.map(normalizePromptMedia).filter(Boolean)
+        : [],
+    };
+  }
+
+  function normalizePromptMedia(media) {
+    if (!media || typeof media !== 'object') return null;
+    const id = String(media.id || '').trim();
+    if (!id) return null;
+    return {
+      id,
+      mediaId: String(media.mediaId || '').trim(),
+      data: String(media.data || '').trim(),
+      mimeType: String(media.mimeType || '').trim(),
+      fileName: String(media.fileName || '').trim(),
+    };
+  }
+
   function normalizePrompt(prompt) {
     if (!prompt) return null;
     const mainCategory = (prompt.mainCategory ?? '').trim();
@@ -30,6 +63,12 @@
       // 레거시 데이터 호환용. 새 저장에서는 사용하지 않는다.
       portraitImageData: (prompt.portraitImageData ?? '').trim(),
       portraitImageName: (prompt.portraitImageName ?? '').trim(),
+      variants: Array.isArray(prompt.variants)
+        ? prompt.variants.map(normalizePromptVariant).filter(Boolean)
+        : [],
+      media: Array.isArray(prompt.media)
+        ? prompt.media.map(normalizePromptMedia).filter(Boolean)
+        : [],
     };
   }
 
@@ -49,6 +88,12 @@
       portraitImageId: prompt.portraitImageId || '',
       portraitImageData: !prompt.portraitImageId && prompt.portraitImageData ? prompt.portraitImageData : '',
       portraitImageName: prompt.portraitImageName,
+      variants: Array.isArray(prompt.variants)
+        ? prompt.variants.map(normalizePromptVariant).filter(Boolean)
+        : [],
+      media: Array.isArray(prompt.media)
+        ? prompt.media.map(normalizePromptMedia).filter(Boolean)
+        : [],
     };
   }
 

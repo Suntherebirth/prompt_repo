@@ -472,11 +472,14 @@
     }
 
     const previousTab = leftPanelTab;
-    leftPanelTab = isComboTabRequest ? 'combo' : 'prompt';
+    leftPanelTab = ['prompt', 'combo', 'asset'].includes(tab) ? tab : 'prompt';
     isCustomComboTabOpen = false;
 
     if (previousTab !== leftPanelTab && !options.preservePromptPreview) {
       clearPromptDescriptionPreview({ feedback: true });
+    }
+    if (leftPanelTab !== 'asset') {
+      activeAssetPromptId = null;
     }
     const isPromptTab = leftPanelTab === 'prompt';
     if (isPromptTab && shouldAutoSelectCoreSubCategoryOnPromptTab) {
@@ -487,13 +490,31 @@
       }
     }
     document.getElementById('panel-view-prompt').classList.toggle('active', isPromptTab);
-    document.getElementById('panel-view-combo').classList.toggle('active', !isPromptTab);
+    document.getElementById('panel-view-combo').classList.toggle('active', leftPanelTab === 'combo');
+    document.querySelector('.main')?.classList.toggle('asset-mode', leftPanelTab === 'asset');
+    const assetView = document.getElementById('asset-management-view');
+    if (assetView) assetView.hidden = leftPanelTab !== 'asset';
     localStorage.setItem(LEFT_PANEL_TAB_KEY, leftPanelTab);
     render();
   }
 
   function toggleWorkspaceTab() {
-    setLeftPanelTab(leftPanelTab === 'prompt' ? 'combo' : 'prompt');
+    if (leftPanelTab === 'prompt') {
+      setLeftPanelTab('combo');
+      return;
+    }
+    if (leftPanelTab === 'combo') {
+      setLeftPanelTab('asset');
+      return;
+    }
+    activeAssetPromptId = null;
+    closeSettingsDrawer();
+    renderAssetManagement();
+  }
+
+  function moveToPromptWorkspace() {
+    closeSettingsDrawer();
+    setLeftPanelTab('prompt');
   }
 
   function bindWorkspaceTitleSwipe() {
@@ -634,6 +655,14 @@
     if (leftPanelTab === 'combo') {
       setLeftPanelTab('combo');
     }
+  }
+
+  function toggleWorkspaceMode() {
+    if (leftPanelTab === 'asset') {
+      toggleAssetImageOrientation();
+      return;
+    }
+    toggleCustomComboTab();
   }
 
   function openCustomComboTab() {

@@ -95,9 +95,11 @@
       const description = descriptionLines
         .map(line => `<span class="tag-image-description-part">${esc(line)}</span>`)
         .join('');
+      const hasStoredImage = promptHasOrientationImage(prompt, landscape ? 'landscape' : 'portrait')
+        || (!landscape && promptHasOrientationImage(prompt, 'landscape'));
       return `<div class="preview-tag-image-card is-prompt-card${landscape ? ' is-landscape-card' : ''}${animateEntry ? ' is-entering' : ''}" data-prompt-id="${esc(prompt.id)}" title="${esc(altText)}">${imageSrc
         ? `<img src="${imageSrc}" alt="${esc(altText)}" />`
-        : '<span class="empty-state">이미지 로딩 중</span>'}<span class="tag-image-name">${esc(prompt.content)}</span>${description ? `<span class="tag-image-description">${description}</span>` : ''}<button class="preview-tag-image-select-btn" type="button" aria-label="${esc(prompt.content)} 프롬프트 선택">프롬프트 선택</button></div>`;
+        : `<span class="empty-state${hasStoredImage ? '' : ' image-empty'}">${hasStoredImage ? '이미지 로딩 중' : ''}</span>`}<span class="tag-image-name">${esc(prompt.content)}</span>${description ? `<span class="tag-image-description">${description}</span>` : ''}<button class="preview-tag-image-select-btn" type="button" aria-label="${esc(prompt.content)} 프롬프트 선택">프롬프트 선택</button></div>`;
     }).join('');
   }
 
@@ -120,12 +122,13 @@
       const isWideCard = isCore && isCoreCategoryWideCardEnabled;
       const forceOrientation = isWideCard ? 'landscape' : undefined;
       const imageSrc = getPromptImageSource(prompt, forceOrientation);
+      const hasStoredImage = promptHasOrientationImage(prompt, 'portrait') || promptHasOrientationImage(prompt, 'landscape');
       queuePromptImageLoad(prompt, forceOrientation);
       const altText = prompt.imageName || getPromptDisplayName(prompt.mainCategory, prompt.subCategory);
       const description = [prompt.mainCategory, prompt.subCategory].filter(Boolean).join(' · ');
       return `<div class="preview-tag-image-card is-prompt-card is-composition-selected${isCore ? ' is-composition-core' : ''}${isWideCard ? ' is-composition-core-wide' : ''}" data-prompt-id="${esc(prompt.id)}" title="${esc(altText)}">${imageSrc
         ? `<img src="${imageSrc}" alt="${esc(altText)}" />`
-        : '<span class="empty-state">이미지 로딩 중</span>'}${isCore ? '<span class="preview-composition-core-mark">핵심</span>' : ''}<span class="tag-image-name">${esc(prompt.content)}</span>${(!isWideCard && description) ? `<span class="tag-image-description"><span class="tag-image-description-part">${esc(description)}</span></span>` : ''}<button class="preview-composition-swipe-remove-btn" type="button" aria-label="${esc(prompt.content)} 선택 제외">제외</button><button class="preview-composition-swipe-replace-btn" type="button" aria-label="${esc(prompt.content)} 제외 후 해당 분류로 이동">제외하고 해당 분류로 이동</button></div>`;
+        : `<span class="empty-state${hasStoredImage ? '' : ' image-empty'}">${hasStoredImage ? '이미지 로딩 중' : ''}</span>`}${isCore ? '<span class="preview-composition-core-mark">핵심</span>' : ''}<span class="tag-image-name">${esc(prompt.content)}</span>${(!isWideCard && description) ? `<span class="tag-image-description"><span class="tag-image-description-part">${esc(description)}</span></span>` : ''}<button class="preview-composition-swipe-remove-btn" type="button" aria-label="${esc(prompt.content)} 선택 제외">제외</button><button class="preview-composition-swipe-replace-btn" type="button" aria-label="${esc(prompt.content)} 제외 후 해당 분류로 이동">제외하고 해당 분류로 이동</button></div>`;
     }).join('');
 
     preview.classList.add('has-image');
@@ -210,12 +213,13 @@
       : categoryPrompts.map(prompt => {
       const forceOrientation = isCategoryItemGridLandscapeMode ? 'landscape' : undefined;
       const imageSrc = getPromptImageSource(prompt, forceOrientation);
+      const hasStoredImage = promptHasOrientationImage(prompt, 'portrait') || promptHasOrientationImage(prompt, 'landscape');
       queuePromptImageLoad(prompt, forceOrientation);
       const altText = prompt.imageName || getPromptDisplayName(prompt.mainCategory, prompt.subCategory);
       const isUnlinkedComposed = !isPromptLinkedToAnyComposed(prompt.id);
       return `<div class="preview-tag-image-card is-prompt-card is-category-name-only${isCategoryItemGridLandscapeMode ? ' is-landscape-card' : ''}${isUnlinkedComposed ? ' is-unlinked-composed' : ''}" data-prompt-id="${esc(prompt.id)}" title="${esc(altText)}">${imageSrc
         ? `<img src="${imageSrc}" alt="${esc(altText)}" />`
-        : '<span class="empty-state">이미지 로딩 중</span>'}<span class="tag-image-name">${esc(prompt.content)}</span>${isUnlinkedComposed ? '<span class="tag-image-unlinked-mark" aria-hidden="true"></span>' : ''}<button class="preview-tag-image-select-btn" type="button" aria-label="${esc(prompt.content)} 프롬프트 선택">프롬프트 선택</button></div>`;
+        : `<span class="empty-state${hasStoredImage ? '' : ' image-empty'}">${hasStoredImage ? '이미지 로딩 중' : ''}</span>`}<span class="tag-image-name">${esc(prompt.content)}</span>${isUnlinkedComposed ? '<span class="tag-image-unlinked-mark" aria-hidden="true"></span>' : ''}<button class="preview-tag-image-select-btn" type="button" aria-label="${esc(prompt.content)} 프롬프트 선택">프롬프트 선택</button></div>`;
     }).join('');
 
     const categoryDescription = getSubCategoryDescription(activeCategoryPrompt, activeSubCategoryPrompt);

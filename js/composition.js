@@ -77,6 +77,8 @@
       portraitImageId: nextPortraitImageId,
       portraitImageData: '',
       portraitImageName: buildPromptImageName(mainCategory, subCategory, content),
+      variants: previousPrompt?.variants || [],
+      media: previousPrompt?.media || [],
     };
 
     if (promptFormMode === 'edit' && editingPromptId) {
@@ -122,7 +124,18 @@
       composedPrompts = composedPrompts.filter(p => p.id !== id);
     } else {
       const removedPrompt = prompts.find(p => p.id === id);
-      removedImageIds = [removedPrompt?.imageId || '', removedPrompt?.portraitImageId || ''].filter(Boolean);
+      removedImageIds = [
+        removedPrompt?.imageId || '',
+        removedPrompt?.portraitImageId || '',
+        ...(Array.isArray(removedPrompt?.variants)
+          ? removedPrompt.variants.flatMap(variant => [
+            variant.imageId,
+            variant.portraitImageId,
+            ...(Array.isArray(variant.media) ? variant.media.map(media => media.mediaId) : []),
+          ])
+          : []),
+        ...(Array.isArray(removedPrompt?.media) ? removedPrompt.media.map(media => media.mediaId) : []),
+      ].filter(Boolean);
       prompts = prompts.filter(p => p.id !== id);
       ensureCategoryConfigConsistency();
     }

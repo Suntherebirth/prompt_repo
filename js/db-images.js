@@ -175,6 +175,16 @@
     prompts.forEach((item) => {
       if (item?.imageId) ids.add(item.imageId);
       if (item?.portraitImageId) ids.add(item.portraitImageId);
+      (Array.isArray(item?.media) ? item.media : []).forEach((media) => {
+        if (media?.mediaId) ids.add(media.mediaId);
+      });
+      (Array.isArray(item?.variants) ? item.variants : []).forEach((variant) => {
+        if (variant?.imageId) ids.add(variant.imageId);
+        if (variant?.portraitImageId) ids.add(variant.portraitImageId);
+        (Array.isArray(variant?.media) ? variant.media : []).forEach((media) => {
+          if (media?.mediaId) ids.add(media.mediaId);
+        });
+      });
     });
     composedPrompts.forEach((composed) => {
       if (composed?.imageId) ids.add(composed.imageId);

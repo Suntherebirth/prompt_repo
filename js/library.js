@@ -1,23 +1,27 @@
   function renderLibraryHeader() {
     const title = document.getElementById('library-title');
     if (!title) return;
+    renderAssetGridSettings();
     title.textContent = leftPanelTab === 'combo' ? '커스텀 조합 카드' : '개별 프롬프트';
 
     const workspaceTitle = document.getElementById('workspace-title-btn');
+    const workspaceSortToggle = document.getElementById('workspace-sort-toggle');
     const workspaceModeToggle = document.getElementById('workspace-mode-toggle');
+    const workspaceVariantToggle = document.getElementById('workspace-variant-toggle');
     const selectedChipsTitle = document.getElementById('selected-chips-title');
     const isComboTab = leftPanelTab === 'combo';
+    const isAssetTab = leftPanelTab === 'asset';
     const isCustomComboMode = isComboTab && isCustomComboTabOpen;
     if (selectedChipsTitle) {
       selectedChipsTitle.textContent = isCustomComboMode ? '커스텀 콤보 카드' : '선택된 프롬프트';
     }
     if (workspaceTitle) {
-      const nextTitle = isComboTab ? '커스텀 저장소' : '프롬프트 저장소';
-      const titleState = isComboTab ? (isCustomComboMode ? 'custom-combo' : 'combo') : 'prompt';
+      const nextTitle = isAssetTab ? '에셋 관리' : (isComboTab ? '커스텀 저장소' : '프롬프트 저장소');
+      const titleState = isAssetTab ? 'asset' : (isComboTab ? (isCustomComboMode ? 'custom-combo' : 'combo') : 'prompt');
       workspaceTitle.innerHTML = Array.from(nextTitle, (character) => (
         `<span class="workspace-title-char${character === ' ' ? ' workspace-title-space' : ''}" aria-hidden="true">${character === ' ' ? '&nbsp;' : esc(character)}</span>`
       )).join('');
-      workspaceTitle.setAttribute('aria-label', isComboTab ? '프롬프트 관리로 이동' : '커스텀 조합으로 이동');
+      workspaceTitle.setAttribute('aria-label', isAssetTab ? '에셋 관리 목록으로 이동' : (isComboTab ? '에셋 관리로 이동' : '커스텀 저장소로 이동'));
       if (workspaceTitle.dataset.workspaceState !== titleState) {
         workspaceTitle.dataset.workspaceState = titleState;
         workspaceTitle.classList.remove('workspace-title-btn-changing');
@@ -25,13 +29,30 @@
         workspaceTitle.classList.add('workspace-title-btn-changing');
       }
     }
+    if (workspaceSortToggle) {
+      workspaceSortToggle.hidden = !isAssetTab;
+      workspaceSortToggle.textContent = activePromptTagSort === 'birth'
+        ? '출생순'
+        : activePromptTagSort === 'name'
+          ? '이름순'
+          : '신장순';
+      const nextSort = activePromptTagSort === 'birth' ? '이름순' : activePromptTagSort === 'name' ? '신장순' : '출생순';
+      workspaceSortToggle.title = `다음 정렬: ${nextSort}`;
+      workspaceSortToggle.classList.toggle('is-changing', shouldAnimatePromptTagSort);
+    }
     if (workspaceModeToggle) {
-      workspaceModeToggle.hidden = !isComboTab;
-      const nextMode = isCustomComboMode ? '콤보' : '조합';
-      const modeState = isCustomComboMode ? 'custom-combo' : 'combo';
+      workspaceModeToggle.hidden = !isComboTab && !isAssetTab;
+      const nextMode = isAssetTab
+        ? (assetImageOrientation === 'landscape' ? '가로' : '세로')
+        : (isCustomComboMode ? '콤보' : '조합');
+      const modeState = isAssetTab
+        ? `asset-${assetImageOrientation}`
+        : (isCustomComboMode ? 'custom-combo' : 'combo');
       workspaceModeToggle.textContent = nextMode;
-      workspaceModeToggle.setAttribute('aria-pressed', isCustomComboMode ? 'true' : 'false');
-      workspaceModeToggle.title = isCustomComboMode ? '커스텀 조합으로 전환' : '커스텀 콤보로 전환';
+      workspaceModeToggle.setAttribute('aria-pressed', isAssetTab ? (assetImageOrientation === 'landscape' ? 'true' : 'false') : (isCustomComboMode ? 'true' : 'false'));
+      workspaceModeToggle.title = isAssetTab
+        ? `${assetImageOrientation === 'landscape' ? '세로' : '가로'} 에셋으로 전환`
+        : (isCustomComboMode ? '커스텀 조합으로 전환' : '커스텀 콤보로 전환');
       if (workspaceModeToggle.dataset.workspaceState !== modeState) {
         workspaceModeToggle.dataset.workspaceState = modeState;
         workspaceModeToggle.classList.remove('workspace-mode-toggle-changing');
@@ -39,6 +60,70 @@
         workspaceModeToggle.classList.add('workspace-mode-toggle-changing');
       }
     }
+    if (workspaceVariantToggle) {
+      workspaceVariantToggle.hidden = !isAssetTab;
+      workspaceVariantToggle.textContent = activeAssetVariantId === 'base'
+        ? '기본'
+        : (getAssetVariantOptions().find(option => option.id === activeAssetVariantId)?.label || '버전');
+      const options = getAssetVariantOptions();
+      const activeIndex = Math.max(0, options.findIndex(option => option.id === activeAssetVariantId));
+      const next = options[(activeIndex + 1) % options.length];
+      workspaceVariantToggle.title = `다음 버전: ${next.label}`;
+    }
+  }
+
+  function getAssetVariantOptions() {
+    const options = [{ id: 'base', label: '기본 모습' }];
+    prompts.forEach(prompt => {
+      (Array.isArray(prompt.variants) ? prompt.variants : []).forEach(variant => {
+        if (!options.some(option => option.id === variant.id)) {
+          options.push({ id: variant.id, label: variant.label });
+        }
+      });
+    });
+    return options;
+  }
+
+  function getAssetPromptVariant(prompt) {
+    if (!prompt || activeAssetVariantId === 'base') return prompt;
+    const variant = (Array.isArray(prompt.variants) ? prompt.variants : [])
+      .find(item => item.id === activeAssetVariantId);
+    if (!variant) {
+      return {
+        id: prompt.id,
+        label: activeAssetVariantId,
+        mainCategory: prompt.mainCategory,
+        subCategory: prompt.subCategory,
+        content: prompt.content,
+      };
+    }
+    return { ...variant, id: prompt.id, mainCategory: prompt.mainCategory, subCategory: prompt.subCategory, content: prompt.content };
+  }
+
+  function cycleAssetVariant() {
+    if (leftPanelTab !== 'asset') return;
+    const options = getAssetVariantOptions();
+    if (options.length <= 1) return;
+    const activeIndex = Math.max(0, options.findIndex(option => option.id === activeAssetVariantId));
+    setAssetVariant(options[(activeIndex + 1) % options.length].id);
+  }
+
+  function setAssetVariant(variantId) {
+    const previousVariantId = activeAssetVariantId;
+    const nextVariantId = String(variantId || 'base');
+    activeAssetVariantId = nextVariantId;
+    renderAssetManagement();
+    renderLibraryHeader();
+    if (previousVariantId !== nextVariantId) animateAssetImageChange();
+  }
+
+  function animateAssetImageChange() {
+    const view = document.getElementById('asset-management-view');
+    if (!view || leftPanelTab !== 'asset') return;
+    view.classList.remove('asset-image-transitioning');
+    void view.offsetWidth;
+    view.classList.add('asset-image-transitioning');
+    window.setTimeout(() => view.classList.remove('asset-image-transitioning'), 240);
   }
 
   function renderLibraryLayout() {
@@ -54,6 +139,9 @@
     const coreSelection = activeSelectedPromptGridMode ? findCoreSubCategorySelection() : null;
     panel.classList.toggle('combo-mode', leftPanelTab === 'combo');
     if (main) main.classList.toggle('combo-mode', leftPanelTab === 'combo');
+    if (main) main.classList.toggle('asset-mode', leftPanelTab === 'asset');
+    const assetView = document.getElementById('asset-management-view');
+    if (assetView) assetView.hidden = leftPanelTab !== 'asset';
     panel.classList.toggle('custom-combo-mode', isCustomComboMode);
     if (main) main.classList.toggle('edit-only-combination-mode', isEditOnlyCombinationMode);
     if (main) main.classList.toggle('custom-combo-theme', isCustomComboMode);
@@ -85,6 +173,443 @@
         selectedPromptGridButton.onclick = showSelectedPromptGrid;
       }
     }
+  }
+
+  function renderAssetManagement() {
+    const view = document.getElementById('asset-management-view');
+    if (!view || leftPanelTab !== 'asset') return;
+    view.dataset.imageOrientation = assetImageOrientation;
+    const activePrompt = activeAssetPromptId
+      ? prompts.find(prompt => String(prompt.id) === String(activeAssetPromptId))
+      : null;
+
+    if (activePrompt) {
+      const activeVariant = getAssetPromptVariant(activePrompt);
+      const hasStoredImage = promptHasOrientationImage(activeVariant, assetImageOrientation);
+      const imageSrc = hasStoredImage ? getPromptImageSource(activeVariant, assetImageOrientation) : '';
+      const hasPlayableMedia = Array.isArray(activeVariant?.media) && activeVariant.media.length > 0;
+      const description = formatPromptDescriptionForDisplay(activePrompt.description);
+      const tags = normalizePromptTags(activePrompt.tags);
+      const promptVariations = [{ id: 'base', label: '기본 모습' }, ...(Array.isArray(activePrompt.variants) ? activePrompt.variants : [])];
+      const variationOptions = showMissingAssetVersions
+        ? getAssetVariantOptions()
+        : promptVariations;
+      const variations = variationOptions.map(variant => {
+          const item = variant.id === 'base'
+            ? activePrompt
+            : (Array.isArray(activePrompt.variants) ? activePrompt.variants.find(entry => entry.id === variant.id) : null);
+          return {
+            ...variant,
+            orientation: assetImageOrientation,
+            hasImage: !!item && promptHasOrientationImage(item, assetImageOrientation),
+            src: item && promptHasOrientationImage(item, assetImageOrientation)
+              ? getPromptImageSource(item, assetImageOrientation)
+              : '',
+          };
+        });
+      view.innerHTML = `
+        <div class="asset-management-detail">
+          <div class="asset-management-detail-layout">
+            <div class="asset-management-detail-main">
+              <button class="asset-management-detail-image preview-tag-image-card" type="button" data-prompt-id="${esc(activePrompt.id)}" ${imageSrc || hasPlayableMedia ? '' : 'disabled'}>
+                ${imageSrc
+                  ? `<img src="${imageSrc}" alt="${esc(activePrompt.content || activePrompt.imageName || '에셋 이미지')}" />`
+                  : `<span class="empty-state image-empty">${hasStoredImage ? '이미지 로딩 중' : ''}</span>`}
+              </button>
+              <div class="asset-management-detail-info">
+                <div class="asset-management-detail-name">${esc(activePrompt.content || '이름 없는 에셋')}</div>
+                ${description ? `<div class="asset-management-detail-description">${esc(description)}</div>` : ''}
+                ${tags.length
+                  ? `<div class="asset-management-detail-tags">${tags.map(tag => `<span class="asset-management-detail-tag">${esc(tag)}</span>`).join('')}</div>`
+                  : ''}
+              </div>
+            </div>
+            <div class="asset-management-detail-variations">
+              <div class="asset-management-detail-variations-header">
+                <div class="asset-management-detail-variations-title">다른 버전</div>
+                <div class="asset-management-detail-variation-actions">
+                  <button class="asset-management-detail-add" type="button" onclick="openAssetVariantModal('${esc(activePrompt.id)}')">+ 버전 추가</button>
+                  <button class="asset-management-detail-add" type="button" onclick="openAssetMediaModal('${esc(activePrompt.id)}', '${esc(activeAssetVariantId)}')">+ 미디어 추가</button>
+                  <button class="asset-management-detail-back" type="button" aria-label="에셋 목록으로 돌아가기">목록으로</button>
+                </div>
+              </div>
+              <div class="asset-management-variation-grid">
+                ${variations.map(variation => `
+                  <button class="asset-management-variation-card${activeAssetVariantId === variation.id ? ' active' : ''}" type="button" data-variant-id="${variation.id}" data-orientation="${assetImageOrientation}">
+                    ${variation.src
+                      ? `<img src="${variation.src}" alt="${esc(variation.label)}" />`
+                      : `<span class="empty-state image-empty">${variation.hasImage
+                        ? '이미지 로딩 중'
+                        : '<span class="asset-management-missing-mark" aria-label="미수집 버전">?</span>'}</span>`}
+                    <span>${esc(variation.label)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      if (assetDetailTransition) {
+        view.style.setProperty('--asset-transition-from-x', `${assetDetailTransition.x}px`);
+        view.style.setProperty('--asset-transition-from-y', `${assetDetailTransition.y}px`);
+        view.style.setProperty('--asset-transition-from-scale-x', String(assetDetailTransition.scaleX));
+        view.style.setProperty('--asset-transition-from-scale-y', String(assetDetailTransition.scaleY));
+        view.style.setProperty('--asset-transition-origin', assetDetailTransition.origin);
+        view.classList.add('asset-detail-shared-transition');
+        view.addEventListener('animationend', () => {
+          view.classList.remove('asset-detail-shared-transition');
+          view.classList.remove('asset-detail-entering');
+        }, { once: true });
+        assetDetailTransition = null;
+      } else {
+        view.classList.remove('asset-detail-entering');
+        void view.offsetWidth;
+        view.classList.add('asset-detail-entering');
+      }
+      view.querySelector('.asset-management-detail-back')?.addEventListener('click', closeAssetPromptDetail);
+      view.querySelector('.asset-management-detail-image')?.addEventListener('click', event => {
+        playRandomAssetPromptMedia(activePrompt, event.currentTarget);
+      });
+      view.querySelectorAll('.asset-management-variation-card').forEach(card => {
+        card.addEventListener('click', () => setAssetVariant(card.dataset.variantId));
+      });
+      variations.forEach(variation => {
+        const item = variation.id === 'base'
+          ? activePrompt
+          : (Array.isArray(activePrompt.variants) ? activePrompt.variants.find(entry => entry.id === variation.id) : null);
+        if (!variation.hasImage || variation.src || !item) return;
+        const imageId = variation.orientation === 'portrait'
+          ? (item.portraitImageId || item.imageId || '')
+          : (item.imageId || item.portraitImageId || '');
+        if (!imageId) return;
+        getPromptImageObjectUrl(imageId).then(url => {
+          if (!url) return;
+          const card = view.querySelector(`[data-variant-id="${CSS.escape(String(variation.id))}"]`);
+          const loadingState = card?.querySelector('.empty-state');
+          if (!loadingState) return;
+          const image = document.createElement('img');
+          image.src = url;
+          image.alt = variation.label;
+          loadingState.replaceWith(image);
+        });
+      });
+      if (hasStoredImage && !imageSrc) queuePromptImageLoad(activeVariant, assetImageOrientation);
+      return;
+    }
+
+    const coreSelections = getCoreSubCategorySelections();
+    if (coreSelections.length === 0) {
+      view.innerHTML = '<div class="asset-management-empty">핵심 분류가 없습니다.</div>';
+      return;
+    }
+
+    const pendingLoads = [];
+    const corePrompts = sortPromptsForTagGrid(coreSelections.flatMap(({ mainCategory, subCategory }) => (
+      getSortedPromptsForSubCategory(mainCategory, subCategory)
+    ))).filter(prompt => {
+      if (showMissingAssetVersions) return true;
+      const hasVariant = activeAssetVariantId === 'base'
+        || (Array.isArray(prompt.variants) && prompt.variants.some(variant => variant.id === activeAssetVariantId));
+      if (!hasVariant) return false;
+      const activeVariant = getAssetPromptVariant(prompt);
+      return promptHasOrientationImage(activeVariant, assetImageOrientation);
+    });
+    view.innerHTML = `
+      <div class="asset-management-grid">
+        ${corePrompts.map(prompt => {
+        const activeVariant = getAssetPromptVariant(prompt);
+        const hasStoredImage = promptHasOrientationImage(activeVariant, assetImageOrientation);
+        const imageSrc = hasStoredImage ? getPromptImageSource(activeVariant, assetImageOrientation) : '';
+        if (hasStoredImage) pendingLoads.push(activeVariant);
+        const label = prompt.content || prompt.imageName || '이름 없는 에셋';
+        const description = formatPromptDescriptionForDisplay(prompt.description);
+        return `
+          <article class="asset-management-card preview-tag-image-card" data-prompt-id="${esc(prompt.id)}" title="${esc(label)}">
+            ${imageSrc
+              ? `<img src="${imageSrc}" alt="${esc(label)}" />`
+              : `<span class="empty-state${hasStoredImage ? '' : ' image-empty'}">${hasStoredImage
+                ? '이미지 로딩 중'
+                : '<span class="asset-management-missing-mark" aria-label="미수집 버전">?</span>'}</span>`}
+            <span class="asset-management-card-name">${esc(label)}</span>
+            ${description ? `<span class="asset-management-card-description">${esc(description)}</span>` : ''}
+          </article>
+        `;
+        }).join('') || '<div class="asset-management-empty">등록된 에셋이 없습니다.</div>'}
+      </div>
+    `;
+    view.classList.remove('asset-detail-entering');
+
+    view.querySelectorAll('.asset-management-card').forEach(card => {
+      card.addEventListener('click', () => openAssetPromptDetail(card.dataset.promptId, card.getBoundingClientRect()));
+    });
+    pendingLoads.forEach(prompt => queuePromptImageLoad(prompt, assetImageOrientation));
+    shouldAnimatePromptTagSort = false;
+  }
+
+  function openAssetPromptDetail(promptId, sourceRect = null) {
+    activeAssetPromptId = String(promptId || '');
+    if (sourceRect) {
+      const next = getAssetDetailTargetRect();
+      if (next) {
+        assetDetailTransition = {
+          x: sourceRect.left - next.left,
+          y: sourceRect.top - next.top,
+          scaleX: next.width > 0 ? sourceRect.width / next.width : 1,
+          scaleY: next.height > 0 ? sourceRect.height / next.height : 1,
+          origin: `${((sourceRect.left + sourceRect.width / 2) - next.left) / next.width * 100}% ${((sourceRect.top + sourceRect.height / 2) - next.top) / next.height * 100}%`,
+        };
+      }
+    }
+    renderAssetManagement();
+  }
+
+  function getAssetDetailTargetRect() {
+    const view = document.getElementById('asset-management-view');
+    const viewportWidth = view?.clientWidth || window.innerWidth;
+    const viewportHeight = view?.clientHeight || window.innerHeight;
+    const detailTop = (view?.getBoundingClientRect().top || 0) + 20;
+    if (assetImageOrientation === 'landscape') {
+      const width = Math.min(viewportWidth * 0.68, (viewportHeight - 92) * 4 / 3);
+      return {
+        left: (view?.getBoundingClientRect().left || 0) + 20,
+        top: detailTop,
+        width,
+        height: width * 3 / 4,
+      };
+    }
+    const height = viewportHeight - 84;
+    return {
+      left: (view?.getBoundingClientRect().left || 0) + 20,
+      top: detailTop,
+      width: height * 3 / 4,
+      height,
+    };
+  }
+
+  function getAssetPromptVariantForId(prompt, variantId) {
+    const variant = (Array.isArray(prompt?.variants) ? prompt.variants : [])
+      .find(item => item.id === variantId);
+    return variant ? { ...variant, id: prompt.id } : prompt;
+  }
+
+  function openAssetVariantModal(promptId) {
+    const prompt = prompts.find(item => String(item.id) === String(promptId));
+    if (!prompt) return;
+    editingAssetVariantPromptId = prompt.id;
+    document.getElementById('asset-variant-name').value = '';
+    document.getElementById('asset-variant-portrait-file').value = '';
+    document.getElementById('asset-variant-landscape-file').value = '';
+    document.getElementById('asset-variant-modal').classList.add('open');
+    document.getElementById('asset-variant-name').focus();
+  }
+
+  function closeAssetVariantModal() {
+    editingAssetVariantPromptId = null;
+    document.getElementById('asset-variant-modal')?.classList.remove('open');
+  }
+
+  function openAssetMediaModal(promptId, variantId) {
+    editingAssetMediaPromptId = String(promptId || '');
+    editingAssetMediaVariantId = String(variantId || 'base');
+    const fileInput = document.getElementById('asset-media-files');
+    if (fileInput) fileInput.value = '';
+    const prompt = prompts.find(item => String(item.id) === editingAssetMediaPromptId);
+    const variantLabel = editingAssetMediaVariantId === 'base'
+      ? '기본 모습'
+      : (prompt?.variants || []).find(item => item.id === editingAssetMediaVariantId)?.label || '버전';
+    const title = document.getElementById('asset-media-modal-title');
+    if (title) title.textContent = `${prompt?.content || '에셋'} · ${variantLabel} 미디어`;
+    document.getElementById('asset-media-modal')?.classList.add('open');
+  }
+
+  function closeAssetMediaModal() {
+    editingAssetMediaPromptId = null;
+    editingAssetMediaVariantId = null;
+    document.getElementById('asset-media-modal')?.classList.remove('open');
+  }
+
+  function handleAssetMediaModalBackdrop(event) {
+    if (event.target.id === 'asset-media-modal') closeAssetMediaModal();
+  }
+
+  async function saveAssetMedia() {
+    const files = [...(document.getElementById('asset-media-files')?.files || [])]
+      .filter(file => file.type.startsWith('video/') || file.type === 'image/gif');
+    if (!editingAssetMediaPromptId) return;
+    if (!files.length) {
+      showToast('GIF 또는 동영상 파일을 선택하세요');
+      return;
+    }
+
+    const prompt = prompts.find(item => String(item.id) === editingAssetMediaPromptId);
+    if (!prompt) return;
+    try {
+      const media = [];
+      for (const file of files) {
+        const mediaId = await saveImageBlobRecord({
+          blob: file,
+          mimeType: file.type,
+          fileName: file.name,
+        });
+        media.push({
+          id: uid(),
+          mediaId,
+          data: '',
+          mimeType: file.type,
+          fileName: file.name,
+        });
+      }
+
+      if (editingAssetMediaVariantId === 'base') {
+        prompts = prompts.map(item => String(item.id) === editingAssetMediaPromptId
+          ? { ...item, media: [...(Array.isArray(item.media) ? item.media : []), ...media] }
+          : item);
+      } else {
+        prompts = prompts.map(item => {
+          if (String(item.id) !== editingAssetMediaPromptId) return item;
+          return {
+            ...item,
+            variants: (Array.isArray(item.variants) ? item.variants : []).map(variant => (
+              variant.id === editingAssetMediaVariantId
+                ? { ...variant, media: [...(Array.isArray(variant.media) ? variant.media : []), ...media] }
+                : variant
+            )),
+          };
+        });
+      }
+      save();
+      closeAssetMediaModal();
+      render();
+      showToast(`${media.length}개 미디어를 추가했습니다`);
+    } catch {
+      showToast('미디어 저장 중 오류가 발생했습니다');
+    }
+  }
+
+  function handleAssetVariantModalBackdrop(event) {
+    if (event.target.id === 'asset-variant-modal') closeAssetVariantModal();
+  }
+
+  async function saveAssetVariant() {
+    const prompt = prompts.find(item => String(item.id) === String(editingAssetVariantPromptId));
+    const label = document.getElementById('asset-variant-name')?.value.trim() || '';
+    const portraitFile = document.getElementById('asset-variant-portrait-file')?.files?.[0] || null;
+    const landscapeFile = document.getElementById('asset-variant-landscape-file')?.files?.[0] || null;
+    if (!prompt) return;
+    if (!label) {
+      showToast('버전 이름을 입력하세요');
+      return;
+    }
+    if ((prompt.variants || []).some(variant => variant.label === label)) {
+      showToast('이미 있는 버전 이름입니다');
+      return;
+    }
+
+    try {
+      const [portraitImageId, imageId] = await Promise.all([
+        portraitFile
+          ? saveImageBlobRecord({ blob: portraitFile, mimeType: portraitFile.type, fileName: `${prompt.content} - ${label} - 세로` })
+          : Promise.resolve(''),
+        landscapeFile
+          ? saveImageBlobRecord({ blob: landscapeFile, mimeType: landscapeFile.type, fileName: `${prompt.content} - ${label} - 가로` })
+          : Promise.resolve(''),
+      ]);
+      const variant = {
+        id: uid(),
+        label,
+        imageId,
+        imageData: '',
+        imageName: imageId ? `${prompt.content} - ${label} - 가로` : '',
+        portraitImageId,
+        portraitImageData: '',
+        portraitImageName: portraitImageId ? `${prompt.content} - ${label} - 세로` : '',
+      };
+      const updated = { ...prompt, variants: [...(Array.isArray(prompt.variants) ? prompt.variants : []), variant] };
+      prompts = prompts.map(item => String(item.id) === String(prompt.id) ? updated : item);
+      save();
+      activeAssetVariantId = variant.id;
+      closeAssetVariantModal();
+      render();
+      showToast(`${label} 버전을 추가했습니다`);
+    } catch {
+      showToast('버전 이미지 저장 중 오류가 발생했습니다');
+    }
+  }
+
+  function closeAssetPromptDetail() {
+    activeAssetPromptId = null;
+    renderAssetManagement();
+  }
+
+  async function playRandomAssetPromptMedia(prompt, container) {
+    if (!prompt || !container) return;
+    const item = getAssetPromptVariant(prompt);
+    const media = Array.isArray(item?.media) ? item.media : [];
+    if (!media.length) return;
+
+    const key = `${prompt.id}:${activeAssetVariantId}`;
+    const previousId = lastAssetMediaSelection.get(key);
+    const candidates = media.length > 1 ? media.filter(entry => entry.id !== previousId) : media;
+    const selected = candidates[Math.floor(Math.random() * candidates.length)];
+    if (!selected) return;
+
+    const src = selected.data || (selected.mediaId ? await getPromptImageObjectUrl(selected.mediaId) : '');
+    if (!src) {
+      showToast('미디어를 불러오지 못했습니다');
+      return;
+    }
+
+    if (activeAssetMediaTimer) window.clearTimeout(activeAssetMediaTimer);
+    if (activeAssetMediaElement) restoreAssetPromptImage(container, activeAssetMediaElement, activeAssetMediaKey, true);
+    lastAssetMediaSelection.set(key, selected.id);
+    activeAssetMediaKey = key;
+
+    container.classList.add('is-playing-asset-media');
+    const staticImage = container.querySelector('img, .empty-state');
+    if (staticImage) staticImage.hidden = true;
+
+    const isVideo = String(selected.mimeType || '').startsWith('video/');
+    const player = document.createElement(isVideo ? 'video' : 'img');
+    player.className = 'asset-management-live-media';
+    player.src = src;
+    player.alt = selected.fileName || `${prompt.content} 버전 영상`;
+    activeAssetMediaElement = player;
+    if (isVideo) {
+      player.muted = true;
+      player.playsInline = true;
+      player.autoplay = true;
+      player.controls = false;
+      player.loop = false;
+      player.addEventListener('ended', () => restoreAssetPromptImage(container, player, key), { once: true });
+    }
+    container.appendChild(player);
+
+    if (isVideo) {
+      player.play().catch(() => restoreAssetPromptImage(container, player, key));
+    } else {
+      activeAssetMediaTimer = window.setTimeout(() => restoreAssetPromptImage(container, player, key), 5000);
+    }
+  }
+
+  function restoreAssetPromptImage(container, player, key) {
+    if (!container || !player) return;
+    if (key !== activeAssetMediaKey || activeAssetMediaElement !== player) return;
+    const staticImage = container.querySelector('img, .empty-state');
+    if (activeAssetMediaTimer) window.clearTimeout(activeAssetMediaTimer);
+    activeAssetMediaTimer = null;
+    container.classList.add('is-restoring-asset-image');
+    player.classList.add('is-leaving');
+    if (staticImage) {
+      staticImage.hidden = false;
+      staticImage.classList.add('is-restoring');
+    }
+    window.setTimeout(() => {
+      player.remove();
+      if (activeAssetMediaElement !== player) return;
+      activeAssetMediaElement = null;
+      container.classList.remove('is-playing-asset-media', 'is-restoring-asset-image');
+      staticImage?.classList.remove('is-restoring');
+    }, 280);
   }
 
   function ensureActiveCategoryState() {
@@ -1463,6 +1988,7 @@
     renderComposedFilter();
     renderLibraryHeader();
     renderLibraryLayout();
+    renderAssetManagement();
     renderCategorySelectors();
     renderComposedCategorySelectors();
     renderPrivateFeatureControlVisibility();
