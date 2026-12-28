@@ -6436,39 +6436,10 @@
       color: #ece1ff;
     }
 
-    .asset-management-admin-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .asset-admin-prompt,
     .asset-admin-version {
       border: 1px solid #303647;
       border-radius: 9px;
       background: #13131c;
-    }
-
-    .asset-admin-prompt summary {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px;
-      color: #E3E8F2;
-      cursor: pointer;
-    }
-
-    .asset-admin-prompt summary span:last-child {
-      color: #8E99AA;
-      font-size: 0.68rem;
-    }
-
-    .asset-admin-variant-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      padding: 0 8px 8px;
     }
 
     .asset-admin-version {
@@ -6512,6 +6483,126 @@
     .asset-admin-media-empty {
       color: #687386;
       font-size: 0.68rem;
+    }
+
+    .asset-media-manager-card {
+      width: min(1120px, calc(100vw - 40px));
+      height: min(760px, calc(100dvh - 40px));
+      max-width: none;
+      max-height: none;
+    }
+
+    .asset-media-manager-layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .asset-media-manager-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      border-right: 1px solid #293140;
+      background: #11141B;
+      min-height: 0;
+    }
+
+    .asset-media-manager-sidebar input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #344052;
+      border-radius: 9px;
+      background: #0D1016;
+      color: #E5EBF5;
+    }
+
+    .asset-media-manager-list {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      gap: 5px;
+      overflow-y: auto;
+    }
+
+    .asset-media-manager-person {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 10px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: #DDE5F2;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .asset-media-manager-person span {
+      color: #8490A2;
+      font-size: 0.68rem;
+    }
+
+    .asset-media-manager-person.active,
+    .asset-media-manager-person:hover {
+      border-color: rgba(110, 213, 195, 0.28);
+      background: rgba(110, 213, 195, 0.08);
+    }
+
+    .asset-media-manager-main {
+      min-width: 0;
+      min-height: 0;
+      padding: 18px;
+      overflow-y: auto;
+      background: #0F1117;
+    }
+
+    .asset-media-manager-main-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .asset-media-manager-main-header h3 {
+      color: #F1F5FA;
+      font-size: 1rem;
+    }
+
+    .asset-media-manager-main-header span {
+      display: block;
+      margin-top: 4px;
+      color: #8F9BAD;
+      font-size: 0.72rem;
+    }
+
+    .asset-media-manager-versions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .asset-media-manager-empty {
+      display: flex;
+      min-height: 120px;
+      align-items: center;
+      justify-content: center;
+      color: #7B879A;
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 820px) {
+      .asset-media-manager-layout {
+        grid-template-columns: 210px minmax(0, 1fr);
+      }
+
+      .asset-media-manager-versions {
+        grid-template-columns: 1fr;
+      }
     }
 
     .settings-option-description {

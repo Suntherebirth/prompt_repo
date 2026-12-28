@@ -100,6 +100,7 @@
   let editingAssetVariantId = null;
   let editingAssetMediaPromptId = null;
   let editingAssetMediaVariantId = null;
+  let selectedAssetManagerPromptId = null;
   let showMissingAssetVersions = false;
   let isAssetMediaMuted = false;
   let isAssetMediaLoopEnabled = false;

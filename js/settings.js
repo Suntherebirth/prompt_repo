@@ -61,9 +61,6 @@
     if (title) title.textContent = isAssetSettings ? '에셋 관리 설정' : '설정';
     if (workspaceView) workspaceView.hidden = isAssetSettings;
     if (assetView) assetView.hidden = !isAssetSettings;
-    if (isAssetSettings && typeof renderAssetManagementAdminList === 'function') {
-      renderAssetManagementAdminList();
-    }
     drawer.classList.toggle('open', isSettingsDrawerOpen);
     trigger.classList.toggle('active', isSettingsDrawerOpen);
     trigger.setAttribute('aria-expanded', isSettingsDrawerOpen ? 'true' : 'false');
@@ -203,6 +200,12 @@
   function setPrivateStealthMode(enabled, options = {}) {
     const revealFeedbackDurationMs = 2000;
     isPrivateStealthMode = normalizePrivateStealthMode(enabled);
+    if (isPrivateStealthMode && activeAssetVariantId !== 'base') {
+      const activeVariantIsPrivate = prompts.some(prompt => (
+        prompt.variants || []
+      ).some(variant => variant.id === activeAssetVariantId && variant.isPrivate));
+      if (activeVariantIsPrivate) activeAssetVariantId = 'base';
+    }
     applyPrivateStealthModeSanitization();
     saveSettings();
     renderPrivateStealthModeToggle();
@@ -259,53 +262,64 @@
   function bindPrivateStealthModeSecretEntry() {
     const stage1Hotspot = document.getElementById('private-entry-stage1-hotspot');
     const settingsTitle = document.getElementById('settings-drawer-title');
-    if (stage1Hotspot) {
-      stage1Hotspot.addEventListener('click', () => {
-        armPrivateStealthEntryStage1();
+    const settingsTrigger = document.getElementById('settings-trigger-btn');
+
+    const bindLongPress = (element, canActivate, onActivate) => {
+      if (!element) return;
+      let pressTimer = null;
+      let pointerId = null;
+      let startX = 0;
+      let startY = 0;
+
+      const clearPressTimer = () => {
+        if (pressTimer) window.clearTimeout(pressTimer);
+        pressTimer = null;
+        pointerId = null;
+      };
+
+      element.addEventListener('pointerdown', (event) => {
+        if (!canActivate()) return;
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        pointerId = event.pointerId;
+        startX = event.clientX;
+        startY = event.clientY;
+        pressTimer = window.setTimeout(() => {
+          element.dataset.suppressClickUntil = String(Date.now() + 500);
+          onActivate();
+          clearPressTimer();
+        }, LONG_PRESS_DURATION_MS);
       });
-    }
-    if (!settingsTitle) return;
 
-    let pressTimer = null;
-    let pointerId = null;
-    let startX = 0;
-    let startY = 0;
+      element.addEventListener('pointermove', (event) => {
+        if (!pressTimer || pointerId !== event.pointerId) return;
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+        if (Math.hypot(dx, dy) > LONG_PRESS_MOVE_TOLERANCE_PX) clearPressTimer();
+      });
 
-    const clearPressTimer = () => {
-      if (pressTimer) window.clearTimeout(pressTimer);
-      pressTimer = null;
-      pointerId = null;
+      element.addEventListener('pointerup', clearPressTimer);
+      element.addEventListener('pointercancel', clearPressTimer);
+      element.addEventListener('click', (event) => {
+        if (Date.now() >= Number(element.dataset.suppressClickUntil || 0)) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }, true);
     };
 
-    const isEnabled = () => {
-      const drawerOpen = document.getElementById('settings-drawer')?.classList.contains('open');
-      return !!drawerOpen && !!isPrivateStealthEntryStage1Armed;
+    bindLongPress(stage1Hotspot, () => true, () => {
+      armPrivateStealthEntryStage1();
+    });
+
+    const activateSecret = () => {
+      disarmPrivateStealthEntryStage1();
+      togglePrivateStealthModeBySecretGesture();
     };
 
-    settingsTitle.addEventListener('pointerdown', (event) => {
-      if (!isEnabled()) return;
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
-      pointerId = event.pointerId;
-      startX = event.clientX;
-      startY = event.clientY;
-      pressTimer = window.setTimeout(() => {
-        disarmPrivateStealthEntryStage1();
-        togglePrivateStealthModeBySecretGesture();
-        clearPressTimer();
-      }, LONG_PRESS_DURATION_MS);
-    });
-
-    settingsTitle.addEventListener('pointermove', (event) => {
-      if (!pressTimer || pointerId !== event.pointerId) return;
-      const dx = event.clientX - startX;
-      const dy = event.clientY - startY;
-      if (Math.hypot(dx, dy) > LONG_PRESS_MOVE_TOLERANCE_PX) {
-        clearPressTimer();
-      }
-    });
-
-    settingsTitle.addEventListener('pointerup', clearPressTimer);
-    settingsTitle.addEventListener('pointercancel', clearPressTimer);
+    bindLongPress(settingsTrigger, () => isPrivateStealthEntryStage1Armed, activateSecret);
+    bindLongPress(settingsTitle, () => (
+      !!document.getElementById('settings-drawer')?.classList.contains('open')
+      && !!isPrivateStealthEntryStage1Armed
+    ), activateSecret);
   }
 
   function setExportMetadataSanitizationEnabled(enabled, options = {}) {

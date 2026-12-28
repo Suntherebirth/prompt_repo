@@ -15,6 +15,7 @@
     return {
       id,
       label,
+      isPrivate: !!variant.isPrivate,
       imageId: String(variant.imageId || '').trim(),
       imageData: String(variant.imageData || '').trim(),
       imageName: String(variant.imageName || '').trim(),

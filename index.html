@@ -419,8 +419,8 @@
       </div>
       <div class="settings-option-card">
         <div class="settings-option-title">버전 및 미디어 관리</div>
-        <div class="settings-option-description">에셋별 버전을 수정·삭제하고 연결된 미디어를 삭제합니다.</div>
-        <div class="asset-management-admin-list" id="asset-management-admin-list"></div>
+        <div class="settings-option-description">에셋별 버전과 GIF/동영상을 검색하고 수정·삭제합니다.</div>
+        <button class="btn btn-secondary" type="button" onclick="openAssetMediaManagerModal()">버전 및 미디어 관리 열기</button>
       </div>
       <button class="btn btn-secondary" type="button" onclick="moveToPromptWorkspace()">프롬프트 저장소로 이동</button>
     </div>
@@ -447,6 +447,10 @@
           <label>가로 이미지</label>
           <input id="asset-variant-landscape-file" type="file" accept="image/*" />
         </div>
+        <label class="hidden-option-row" style="margin-top:0">
+          <input id="asset-variant-is-private" type="checkbox" />
+          <span>프라이빗 버전</span>
+        </label>
       </div>
     </div>
     <div class="modal-actions">
@@ -473,6 +477,22 @@
     <div class="modal-actions">
       <button class="btn btn-secondary" type="button" onclick="closeAssetMediaModal()">취소</button>
       <button class="btn btn-primary" type="button" onclick="saveAssetMedia()">미디어 추가</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="asset-media-manager-modal" onclick="handleAssetMediaManagerBackdrop(event)">
+  <div class="modal-card asset-media-manager-card" role="dialog" aria-modal="true" aria-labelledby="asset-media-manager-title">
+    <div class="modal-header">
+      <h2 id="asset-media-manager-title">버전 및 미디어 관리</h2>
+      <button class="btn btn-secondary btn-sm" type="button" onclick="closeAssetMediaManagerModal()">닫기</button>
+    </div>
+    <div class="asset-media-manager-layout">
+      <aside class="asset-media-manager-sidebar">
+        <input id="asset-media-manager-search" type="search" placeholder="이름 또는 태그 검색" oninput="renderAssetMediaManagerList()" />
+        <div class="asset-media-manager-list" id="asset-media-manager-list"></div>
+      </aside>
+      <section class="asset-media-manager-main" id="asset-media-manager-main"></section>
     </div>
   </div>
 </div>

@@ -76,6 +76,7 @@
     const options = [{ id: 'base', label: '기본 모습' }];
     prompts.forEach(prompt => {
       (Array.isArray(prompt.variants) ? prompt.variants : []).forEach(variant => {
+        if (variant.isPrivate && isPrivateStealthModeEnabled()) return;
         if (!options.some(option => option.id === variant.id)) {
           options.push({ id: variant.id, label: variant.label });
         }
@@ -88,7 +89,7 @@
     if (!prompt || activeAssetVariantId === 'base') return prompt;
     const variant = (Array.isArray(prompt.variants) ? prompt.variants : [])
       .find(item => item.id === activeAssetVariantId);
-    if (!variant) {
+    if (!variant || (variant.isPrivate && isPrivateStealthModeEnabled())) {
       return {
         id: prompt.id,
         label: activeAssetVariantId,
@@ -190,9 +191,15 @@
       const hasPlayableMedia = Array.isArray(activeVariant?.media) && activeVariant.media.length > 0;
       const description = formatPromptDescriptionForDisplay(activePrompt.description);
       const tags = normalizePromptTags(activePrompt.tags);
-      const promptVariations = [{ id: 'base', label: '기본 모습' }, ...(Array.isArray(activePrompt.variants) ? activePrompt.variants : [])];
+      const promptVariations = [{ id: 'base', label: '기본 모습' }, ...(Array.isArray(activePrompt.variants) ? activePrompt.variants : [])]
+        .filter(variant => variant.id === 'base' || !variant.isPrivate || !isPrivateStealthModeEnabled());
+      const hiddenPrivateVariantIds = new Set(
+        (activePrompt.variants || [])
+          .filter(variant => variant.isPrivate && isPrivateStealthModeEnabled())
+          .map(variant => variant.id)
+      );
       const variationOptions = showMissingAssetVersions
-        ? getAssetVariantOptions()
+        ? getAssetVariantOptions().filter(variant => !hiddenPrivateVariantIds.has(variant.id))
         : promptVariations;
       const variations = variationOptions.map(variant => {
           const item = variant.id === 'base'
@@ -416,7 +423,7 @@
 
   function openAssetVariantModal(promptId, variantId = null) {
     const prompt = prompts.find(item => String(item.id) === String(promptId));
-    if (!prompt) return;
+    if (!prompt || !isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)) return;
     const variant = variantId
       ? (prompt.variants || []).find(item => item.id === variantId)
       : null;
@@ -425,6 +432,7 @@
     document.getElementById('asset-variant-name').value = variant?.label || '';
     document.getElementById('asset-variant-portrait-file').value = '';
     document.getElementById('asset-variant-landscape-file').value = '';
+    document.getElementById('asset-variant-is-private').checked = !!variant?.isPrivate;
     document.getElementById('asset-variant-modal-title').textContent = variant ? '에셋 버전 수정' : '새 에셋 버전';
     document.querySelector('#asset-variant-modal .modal-actions .btn-primary').textContent = variant ? '버전 수정' : '버전 추가';
     document.getElementById('asset-variant-modal').classList.add('open');
@@ -443,6 +451,19 @@
     const fileInput = document.getElementById('asset-media-files');
     if (fileInput) fileInput.value = '';
     const prompt = prompts.find(item => String(item.id) === editingAssetMediaPromptId);
+    if (!prompt || !isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)) {
+      editingAssetMediaPromptId = null;
+      editingAssetMediaVariantId = null;
+      return;
+    }
+    const variant = variantId === 'base'
+      ? null
+      : (prompt.variants || []).find(item => item.id === variantId);
+    if (variant?.isPrivate && isPrivateStealthModeEnabled()) {
+      editingAssetMediaPromptId = null;
+      editingAssetMediaVariantId = null;
+      return;
+    }
     const variantLabel = editingAssetMediaVariantId === 'base'
       ? '기본 모습'
       : (prompt?.variants || []).find(item => item.id === editingAssetMediaVariantId)?.label || '버전';
@@ -471,7 +492,11 @@
     }
 
     const prompt = prompts.find(item => String(item.id) === editingAssetMediaPromptId);
-    if (!prompt) return;
+    if (!prompt || !isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)) return;
+    const targetVariant = editingAssetMediaVariantId === 'base'
+      ? null
+      : (prompt.variants || []).find(item => item.id === editingAssetMediaVariantId);
+    if (targetVariant?.isPrivate && isPrivateStealthModeEnabled()) return;
     try {
       const media = [];
       for (const file of files) {
@@ -515,25 +540,77 @@
     }
   }
 
-  function renderAssetManagementAdminList() {
-    const list = document.getElementById('asset-management-admin-list');
+  function openAssetMediaManagerModal() {
+    closeSettingsDrawer();
+    selectedAssetManagerPromptId = selectedAssetManagerPromptId || prompts[0]?.id || null;
+    document.getElementById('asset-media-manager-modal')?.classList.add('open');
+    renderAssetMediaManagerList();
+    document.getElementById('asset-media-manager-search')?.focus();
+  }
+
+  function closeAssetMediaManagerModal() {
+    document.getElementById('asset-media-manager-modal')?.classList.remove('open');
+  }
+
+  function handleAssetMediaManagerBackdrop(event) {
+    if (event.target.id === 'asset-media-manager-modal') closeAssetMediaManagerModal();
+  }
+
+  function renderAssetMediaManagerList() {
+    const list = document.getElementById('asset-media-manager-list');
     if (!list) return;
-    const visiblePrompts = prompts.filter(prompt => isPromptVisibleInCurrentMode(prompt));
+    const query = (document.getElementById('asset-media-manager-search')?.value || '').trim().toLocaleLowerCase('ko');
+    const visiblePrompts = prompts
+      .filter(prompt => isPromptVisibleInCurrentMode(prompt)
+        && isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory))
+      .filter(prompt => !query
+        || `${prompt.content || ''} ${normalizePromptTags(prompt.tags).join(' ')}`.toLocaleLowerCase('ko').includes(query))
+      .sort((a, b) => String(a.content || '').localeCompare(String(b.content || ''), 'ko'));
     list.innerHTML = visiblePrompts.map(prompt => {
-      const variants = Array.isArray(prompt.variants) ? prompt.variants : [];
+      const visibleVariants = (prompt.variants || [])
+        .filter(item => !item.isPrivate || !isPrivateStealthModeEnabled());
+      const variantCount = visibleVariants.length;
+      const mediaCount = (prompt.media?.length || 0)
+        + visibleVariants.reduce((sum, item) => sum + (item.media?.length || 0), 0);
       return `
-        <details class="asset-admin-prompt" data-prompt-id="${esc(prompt.id)}">
-          <summary>
-            <span>${esc(prompt.content || '이름 없는 에셋')}</span>
-            <span>${variants.length}개 버전 · ${variants.reduce((count, variant) => count + (variant.media?.length || 0), (prompt.media?.length || 0))}개 미디어</span>
-          </summary>
-          <div class="asset-admin-variant-list">
-            ${renderAssetAdminVersion(prompt, null)}
-            ${variants.map(variant => renderAssetAdminVersion(prompt, variant)).join('')}
-          </div>
-        </details>
+        <button class="asset-media-manager-person${selectedAssetManagerPromptId === prompt.id ? ' active' : ''}" type="button" data-manager-prompt-id="${esc(prompt.id)}">
+          <strong>${esc(prompt.content || '이름 없는 에셋')}</strong>
+          <span>${variantCount} 버전 · ${mediaCount} 미디어</span>
+        </button>
       `;
-    }).join('');
+    }).join('') || '<div class="asset-media-manager-empty">검색 결과가 없습니다.</div>';
+    list.querySelectorAll('[data-manager-prompt-id]').forEach(button => {
+      button.addEventListener('click', () => {
+        selectedAssetManagerPromptId = button.dataset.managerPromptId;
+        renderAssetMediaManagerList();
+      });
+    });
+    renderAssetMediaManagerMain();
+  }
+
+  function renderAssetMediaManagerMain() {
+    const main = document.getElementById('asset-media-manager-main');
+    if (!main) return;
+    const prompt = prompts.find(item => String(item.id) === String(selectedAssetManagerPromptId));
+    if (!prompt) {
+      main.innerHTML = '<div class="asset-media-manager-empty">좌측에서 에셋을 선택하세요.</div>';
+      return;
+    }
+    const variants = Array.isArray(prompt.variants) ? prompt.variants : [];
+    const visibleVariants = variants.filter(variant => !variant.isPrivate || !isPrivateStealthModeEnabled());
+    main.innerHTML = `
+      <div class="asset-media-manager-main-header">
+        <div>
+          <h3>${esc(prompt.content || '이름 없는 에셋')}</h3>
+          <span>${esc(prompt.description || '')}</span>
+        </div>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="openAssetVariantModal('${esc(prompt.id)}')">+ 버전 추가</button>
+      </div>
+      <div class="asset-media-manager-versions">
+        ${renderAssetAdminVersion(prompt, null)}
+        ${visibleVariants.map(variant => renderAssetAdminVersion(prompt, variant)).join('')}
+      </div>
+    `;
   }
 
   function renderAssetAdminVersion(prompt, variant) {
@@ -579,7 +656,7 @@
     save();
     for (const id of removedIds) await deleteImageIfOrphaned(id);
     render();
-    renderAssetManagementAdminList();
+    renderAssetMediaManagerList();
     showToast('버전을 삭제했습니다');
   }
 
@@ -595,7 +672,7 @@
     save();
     if (media.mediaId) await deleteImageIfOrphaned(media.mediaId);
     render();
-    renderAssetManagementAdminList();
+    renderAssetMediaManagerList();
     showToast('미디어를 삭제했습니다');
   }
 
@@ -605,11 +682,13 @@
 
   async function saveAssetVariant() {
     const prompt = prompts.find(item => String(item.id) === String(editingAssetVariantPromptId));
+    if (prompt && !isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)) return;
     const wasEditing = !!editingAssetVariantId;
     const previousVariant = (prompt?.variants || []).find(item => item.id === editingAssetVariantId);
     const label = document.getElementById('asset-variant-name')?.value.trim() || '';
     const portraitFile = document.getElementById('asset-variant-portrait-file')?.files?.[0] || null;
     const landscapeFile = document.getElementById('asset-variant-landscape-file')?.files?.[0] || null;
+    const isPrivate = !!document.getElementById('asset-variant-is-private')?.checked;
     if (!prompt) return;
     if (!label) {
       showToast('버전 이름을 입력하세요');
@@ -632,6 +711,7 @@
       const variant = {
         id: editingAssetVariantId || uid(),
         label,
+        isPrivate,
         imageId: imageId || (prompt.variants || []).find(item => item.id === editingAssetVariantId)?.imageId || '',
         imageData: '',
         imageName: imageId ? `${prompt.content} - ${label} - 가로` : '',
@@ -656,7 +736,7 @@
       activeAssetVariantId = variant.id;
       closeAssetVariantModal();
       render();
-      if (typeof renderAssetManagementAdminList === 'function') renderAssetManagementAdminList();
+      renderAssetMediaManagerMain();
       showToast(wasEditing ? `${label} 버전을 수정했습니다` : `${label} 버전을 추가했습니다`);
     } catch {
       showToast('버전 이미지 저장 중 오류가 발생했습니다');
@@ -672,6 +752,7 @@
     if (!prompt || !container) return;
     const requestId = ++activeAssetMediaRequestId;
     const item = getAssetPromptVariant(prompt);
+    if (item?.isPrivate && isPrivateStealthModeEnabled()) return;
     const media = Array.isArray(item?.media) ? item.media : [];
     if (!media.length) return;
 

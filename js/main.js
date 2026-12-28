@@ -70,6 +70,7 @@
       closeImageViewer();
       closeAssetVariantModal();
       closeAssetMediaModal();
+      closeAssetMediaManagerModal();
     }
   });
 
