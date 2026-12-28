@@ -103,7 +103,8 @@
   let selectedAssetManagerPromptId = null;
   let showMissingAssetVersions = false;
   let isAssetMediaMuted = false;
-  let isAssetMediaLoopEnabled = false;
+  let assetMediaPlaybackMode = 'single';
+  let activeAssetMediaSequenceIndex = -1;
   let assetDetailTransition = null;
   let isPrivateStealthMode = false;
   let isPrivateStealthEntryStage1Armed = false;

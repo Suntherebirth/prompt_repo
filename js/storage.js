@@ -144,7 +144,7 @@
       assetImageOrientation,
       showMissingAssetVersions,
       isAssetMediaMuted,
-      isAssetMediaLoopEnabled,
+      assetMediaPlaybackMode,
     };
   }
 
@@ -184,7 +184,9 @@
     setAssetImageOrientation(storedSettings?.assetImageOrientation ?? 'portrait');
     setShowMissingAssetVersions(storedSettings?.showMissingAssetVersions ?? false);
     setAssetMediaMuted(storedSettings?.isAssetMediaMuted ?? false);
-    setAssetMediaLoop(storedSettings?.isAssetMediaLoopEnabled ?? false);
+    setAssetMediaPlaybackMode(storedSettings?.assetMediaPlaybackMode ?? (
+      storedSettings?.isAssetMediaLoopEnabled ? 'repeat' : 'single'
+    ));
     saveSettings();
   }
 

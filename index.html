@@ -379,7 +379,7 @@
           <button class="btn btn-secondary btn-sm" type="button" onclick="runBackupExportWithDebug()">📤 ZIP 내보내기</button>
           <label class="btn btn-secondary btn-sm" style="text-align:center;cursor:pointer">
             📥 ZIP/JSON 가져오기
-            <input type="file" accept="application/zip,.zip,application/json,.json" id="json-import" style="display:none" onchange="runBackupImportWithDebug(event)" />
+            <input type="file" accept=".zip,.enc,.enc.zip,application/zip,application/octet-stream,application/json,.json" id="json-import" style="display:none" onchange="runBackupImportWithDebug(event)" />
           </label>
         </div>
         <div class="backup-debug-toolbar">
@@ -411,10 +411,10 @@
       </div>
       <div class="settings-option-card">
         <div class="settings-option-title">미디어 재생</div>
-        <div class="settings-option-description">버전 영상의 소리와 반복 재생 동작을 설정합니다.</div>
+        <div class="settings-option-description">버전 영상의 소리와 기본/반복/순차 재생 동작을 설정합니다.</div>
         <div class="settings-level-row">
           <button id="asset-media-muted-toggle-btn" class="tap-compose-toggle-btn" type="button" aria-pressed="false" onclick="toggleAssetMediaMuted()">미디어 소리 켜짐</button>
-          <button id="asset-media-loop-toggle-btn" class="tap-compose-toggle-btn" type="button" aria-pressed="false" onclick="toggleAssetMediaLoop()">반복 재생 꺼짐</button>
+          <button id="asset-media-loop-toggle-btn" class="tap-compose-toggle-btn" type="button" onclick="cycleAssetMediaPlaybackMode()">기본 재생</button>
         </div>
       </div>
       <div class="settings-option-card">

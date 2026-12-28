@@ -99,6 +99,83 @@
     };
   }
 
+  const ENCRYPTED_BACKUP_MAGIC = new TextEncoder().encode('PROMPT_ENC_1');
+  const ENCRYPTED_BACKUP_ITERATIONS = 250000;
+
+  function joinUint8Arrays(parts) {
+    const total = parts.reduce((sum, part) => sum + part.byteLength, 0);
+    const joined = new Uint8Array(total);
+    let offset = 0;
+    parts.forEach((part) => {
+      joined.set(part, offset);
+      offset += part.byteLength;
+    });
+    return joined;
+  }
+
+  async function deriveBackupEncryptionKey(password, salt) {
+    if (!window.crypto?.subtle) throw new Error('이 브라우저에서는 Web Crypto 암호화를 사용할 수 없습니다');
+    const passwordKey = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(password),
+      'PBKDF2',
+      false,
+      ['deriveKey']
+    );
+    return crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        hash: 'SHA-256',
+        salt,
+        iterations: ENCRYPTED_BACKUP_ITERATIONS,
+      },
+      passwordKey,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  }
+
+  async function encryptBackupBlob(blob, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveBackupEncryptionKey(password, salt);
+    const encrypted = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      await blob.arrayBuffer()
+    );
+    return new Blob([joinUint8Arrays([
+      ENCRYPTED_BACKUP_MAGIC,
+      salt,
+      iv,
+      new Uint8Array(encrypted),
+    ])], { type: 'application/octet-stream' });
+  }
+
+  async function decryptBackupBlob(blob, password) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const magicLength = ENCRYPTED_BACKUP_MAGIC.byteLength;
+    const magic = bytes.slice(0, magicLength);
+    if (!magic.every((value, index) => value === ENCRYPTED_BACKUP_MAGIC[index])) {
+      throw new Error('암호화된 백업 형식이 아닙니다');
+    }
+    const saltStart = magicLength;
+    const ivStart = saltStart + 16;
+    const dataStart = ivStart + 12;
+    if (bytes.byteLength <= dataStart) throw new Error('암호화 파일이 손상되었습니다');
+    const salt = bytes.slice(saltStart, ivStart);
+    const iv = bytes.slice(ivStart, dataStart);
+    const encrypted = bytes.slice(dataStart);
+    const key = await deriveBackupEncryptionKey(password, salt);
+    try {
+      const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, encrypted);
+      return new Blob([decrypted], { type: 'application/zip' });
+    } catch {
+      throw new Error('비밀번호가 올바르지 않거나 암호화 파일이 손상되었습니다');
+    }
+  }
+
   function applyImportedBackupData(parsed) {
     const nextPrompts = Array.isArray(parsed.prompts) ? parsed.prompts.map(normalizePrompt).filter(Boolean) : [];
     const composedEntries = Array.isArray(parsed.composedPrompts) ? parsed.composedPrompts : [];
@@ -217,8 +294,24 @@
       return;
     }
 
+    const shouldEncrypt = confirm('ZIP 전체를 비밀번호로 암호화하시겠습니까?');
+    let password = '';
+    if (shouldEncrypt) {
+      password = prompt('암호화 비밀번호를 입력하세요') || '';
+      if (password.length < 8) {
+        showToast('암호화 비밀번호는 8자 이상이어야 합니다');
+        return;
+      }
+      const confirmedPassword = prompt('암호화 비밀번호를 다시 입력하세요');
+      if (confirmedPassword !== password) {
+        showToast('비밀번호가 일치하지 않습니다');
+        return;
+      }
+    }
+
     let fileName = inputName.trim() || defaultFileName;
-    if (!/\.zip$/i.test(fileName)) fileName += '.zip';
+    fileName = fileName.replace(/\.(enc(\.zip)?|zip)$/i, '');
+    fileName += shouldEncrypt ? '.enc.zip' : '.zip';
 
     try {
       const zip = new window.JSZip();
@@ -259,15 +352,16 @@
       writeBackupDebugLog('ZIP 파일 생성', { images: Object.keys(imageManifest).length });
 
       const zipBlob = await zip.generateAsync({ type: 'blob' });
-      writeBackupDebugLog('ZIP 생성 완료', { bytes: zipBlob.size });
-      const url = URL.createObjectURL(zipBlob);
+      writeBackupDebugLog('ZIP 생성 완료', { bytes: zipBlob.size, encrypted: shouldEncrypt });
+      const downloadBlob = shouldEncrypt ? await encryptBackupBlob(zipBlob, password) : zipBlob;
+      const url = URL.createObjectURL(downloadBlob);
       const a = document.createElement('a');
       a.href = url;
       a.download = fileName;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       writeBackupDebugLog('다운로드 요청 완료', fileName);
-      showToast('ZIP 내보내기 완료');
+      showToast(shouldEncrypt ? '암호화 ZIP 내보내기 완료' : 'ZIP 내보내기 완료');
     } catch (error) {
       writeBackupDebugLog('ZIP 내보내기 실패', error?.stack || error?.message || String(error));
       showToast('ZIP 내보내기에 실패했습니다');
@@ -286,14 +380,25 @@
     writeBackupDebugLog('백업 가져오기 시작', { name: file.name, bytes: file.size, type: file.type || 'unknown' });
 
     try {
-      if (lowerName.endsWith('.zip')) {
+      const isEncryptedBackup = lowerName.endsWith('.enc') || lowerName.endsWith('.enc.zip');
+      if (lowerName.endsWith('.zip') || isEncryptedBackup) {
         if (typeof window.JSZip === 'undefined') {
           writeBackupDebugLog('ZIP 가져오기 중단: JSZip 미로드');
           showToast('ZIP 기능을 불러오지 못했습니다. 잠시 후 다시 시도하세요');
           return;
         }
 
-        const zip = await window.JSZip.loadAsync(file);
+        let zipBlob = file;
+        if (isEncryptedBackup) {
+          const password = prompt('암호화 ZIP 비밀번호를 입력하세요');
+          if (!password) {
+            showToast('비밀번호가 필요합니다');
+            return;
+          }
+          zipBlob = await decryptBackupBlob(file, password);
+          writeBackupDebugLog('암호화 ZIP 복호화 완료', { bytes: zipBlob.size });
+        }
+        const zip = await window.JSZip.loadAsync(zipBlob);
         writeBackupDebugLog('ZIP 읽기 완료', { entries: Object.keys(zip.files).length });
         const backupEntry = zip.file('backup.json');
         if (!backupEntry) {

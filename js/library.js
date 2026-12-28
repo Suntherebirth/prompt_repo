@@ -63,7 +63,7 @@
     if (workspaceVariantToggle) {
       workspaceVariantToggle.hidden = !isAssetTab;
       workspaceVariantToggle.textContent = activeAssetVariantId === 'base'
-        ? '기본'
+        ? '프로필'
         : (getAssetVariantOptions().find(option => option.id === activeAssetVariantId)?.label || '버전');
       const options = getAssetVariantOptions();
       const activeIndex = Math.max(0, options.findIndex(option => option.id === activeAssetVariantId));
@@ -73,7 +73,7 @@
   }
 
   function getAssetVariantOptions() {
-    const options = [{ id: 'base', label: '기본 모습' }];
+    const options = [{ id: 'base', label: '프로필' }];
     const hiddenVariantIds = new Set();
     if (isPrivateStealthModeEnabled()) {
       prompts.forEach(prompt => {
@@ -199,7 +199,7 @@
       const hasPlayableMedia = Array.isArray(activeVariant?.media) && activeVariant.media.length > 0;
       const description = formatPromptDescriptionForDisplay(activePrompt.description);
       const tags = normalizePromptTags(activePrompt.tags);
-      const promptVariations = [{ id: 'base', label: '기본 모습' }, ...(Array.isArray(activePrompt.variants) ? activePrompt.variants : [])]
+      const promptVariations = [{ id: 'base', label: '프로필' }, ...(Array.isArray(activePrompt.variants) ? activePrompt.variants : [])]
         .filter(variant => variant.id === 'base' || !variant.isPrivate || !isPrivateStealthModeEnabled());
       const hiddenPrivateVariantIds = new Set(
         (activePrompt.variants || [])
@@ -473,7 +473,7 @@
       return;
     }
     const variantLabel = editingAssetMediaVariantId === 'base'
-      ? '기본 모습'
+      ? '프로필'
       : (prompt?.variants || []).find(item => item.id === editingAssetMediaVariantId)?.label || '버전';
     const title = document.getElementById('asset-media-modal-title');
     if (title) title.textContent = `${prompt?.content || '에셋'} · ${variantLabel} 미디어`;
@@ -624,7 +624,7 @@
   function renderAssetAdminVersion(prompt, variant) {
     const isBase = !variant;
     const id = isBase ? 'base' : variant.id;
-    const label = isBase ? '기본 모습' : variant.label;
+    const label = isBase ? '프로필' : variant.label;
     const media = isBase ? (prompt.media || []) : (variant.media || []);
     return `
       <div class="asset-admin-version" data-variant-id="${esc(id)}">
@@ -766,8 +766,14 @@
 
     const key = `${prompt.id}:${activeAssetVariantId}`;
     const previousId = lastAssetMediaSelection.get(key);
-    const candidates = media.length > 1 ? media.filter(entry => entry.id !== previousId) : media;
-    const selected = candidates[Math.floor(Math.random() * candidates.length)];
+    let selected;
+    if (assetMediaPlaybackMode === 'sequence') {
+      activeAssetMediaSequenceIndex = (activeAssetMediaSequenceIndex + 1) % media.length;
+      selected = media[activeAssetMediaSequenceIndex];
+    } else {
+      const candidates = media.length > 1 ? media.filter(entry => entry.id !== previousId) : media;
+      selected = candidates[Math.floor(Math.random() * candidates.length)];
+    }
     if (!selected) return;
 
     const src = selected.data || (selected.mediaId ? await getPromptImageObjectUrl(selected.mediaId) : '');
@@ -791,8 +797,14 @@
       player.playsInline = true;
       player.autoplay = true;
       player.controls = false;
-      player.loop = isAssetMediaLoopEnabled;
-      player.addEventListener('ended', () => restoreAssetPromptImage(container, player, key), { once: true });
+      player.loop = assetMediaPlaybackMode === 'repeat';
+      player.addEventListener('ended', () => {
+        if (assetMediaPlaybackMode === 'sequence') {
+          playRandomAssetPromptMedia(prompt, container);
+        } else {
+          restoreAssetPromptImage(container, player, key);
+        }
+      }, { once: true });
     }
     player.classList.add('is-preparing');
     container.appendChild(player);
@@ -822,7 +834,9 @@
         player.muted = true;
         player.play().catch(() => restoreAssetPromptImage(container, player, key));
       });
-    } else if (!isAssetMediaLoopEnabled) {
+    } else if (assetMediaPlaybackMode === 'sequence') {
+      activeAssetMediaTimer = window.setTimeout(() => playRandomAssetPromptMedia(prompt, container), 5000);
+    } else if (assetMediaPlaybackMode === 'single') {
       activeAssetMediaTimer = window.setTimeout(() => restoreAssetPromptImage(container, player, key), 5000);
     }
   }
@@ -861,6 +875,7 @@
     const staticImage = container.querySelector('img, .empty-state');
     if (activeAssetMediaTimer) window.clearTimeout(activeAssetMediaTimer);
     activeAssetMediaTimer = null;
+    activeAssetMediaSequenceIndex = -1;
     container.classList.add('is-restoring-asset-image');
     player.classList.add('is-leaving');
     if (staticImage) {

@@ -436,9 +436,12 @@
     }
     const loopButton = document.getElementById('asset-media-loop-toggle-btn');
     if (loopButton) {
-      loopButton.classList.toggle('active', isAssetMediaLoopEnabled);
-      loopButton.setAttribute('aria-pressed', isAssetMediaLoopEnabled ? 'true' : 'false');
-      loopButton.textContent = isAssetMediaLoopEnabled ? '반복 재생 켜짐' : '반복 재생 꺼짐';
+      loopButton.classList.toggle('active', assetMediaPlaybackMode !== 'single');
+      loopButton.textContent = assetMediaPlaybackMode === 'sequence'
+        ? '순차 재생'
+        : assetMediaPlaybackMode === 'repeat'
+          ? '반복 재생'
+          : '기본 재생';
     }
   }
 
@@ -456,18 +459,35 @@
     setAssetMediaMuted(!isAssetMediaMuted, { notify: true });
   }
 
-  function setAssetMediaLoop(enabled, options = {}) {
-    isAssetMediaLoopEnabled = !!enabled;
+  function normalizeAssetMediaPlaybackMode(mode) {
+    if (mode === 'repeat' || mode === 'sequence') return mode;
+    return 'single';
+  }
+
+  function setAssetMediaPlaybackMode(mode, options = {}) {
+    assetMediaPlaybackMode = normalizeAssetMediaPlaybackMode(mode);
+    activeAssetMediaSequenceIndex = -1;
     if (activeAssetMediaElement instanceof HTMLVideoElement) {
-      activeAssetMediaElement.loop = isAssetMediaLoopEnabled;
+      activeAssetMediaElement.loop = assetMediaPlaybackMode === 'repeat';
     }
     renderAssetMediaPlaybackSettings();
     saveSettings();
-    if (options.notify) showToast(isAssetMediaLoopEnabled ? '현재 미디어를 반복 재생합니다' : '반복 재생을 끕니다');
+    if (options.notify) {
+      showToast(assetMediaPlaybackMode === 'sequence'
+        ? '미디어를 순서대로 반복 재생합니다'
+        : assetMediaPlaybackMode === 'repeat'
+          ? '현재 미디어를 반복 재생합니다'
+          : '기본 재생으로 표시합니다');
+    }
   }
 
-  function toggleAssetMediaLoop() {
-    setAssetMediaLoop(!isAssetMediaLoopEnabled, { notify: true });
+  function cycleAssetMediaPlaybackMode() {
+    const nextMode = assetMediaPlaybackMode === 'single'
+      ? 'repeat'
+      : assetMediaPlaybackMode === 'repeat'
+        ? 'sequence'
+        : 'single';
+    setAssetMediaPlaybackMode(nextMode, { notify: true });
   }
 
   function setAssetGridColumns(columns, options = {}) {
