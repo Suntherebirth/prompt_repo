@@ -61,6 +61,9 @@
     if (title) title.textContent = isAssetSettings ? '에셋 관리 설정' : '설정';
     if (workspaceView) workspaceView.hidden = isAssetSettings;
     if (assetView) assetView.hidden = !isAssetSettings;
+    if (isAssetSettings && typeof renderAssetManagementAdminList === 'function') {
+      renderAssetManagementAdminList();
+    }
     drawer.classList.toggle('open', isSettingsDrawerOpen);
     trigger.classList.toggle('active', isSettingsDrawerOpen);
     trigger.setAttribute('aria-expanded', isSettingsDrawerOpen ? 'true' : 'false');
@@ -408,6 +411,49 @@
 
   function toggleAssetMissingVersions() {
     setShowMissingAssetVersions(!showMissingAssetVersions, { notify: true });
+  }
+
+  function renderAssetMediaPlaybackSettings() {
+    const mutedButton = document.getElementById('asset-media-muted-toggle-btn');
+    if (mutedButton) {
+      mutedButton.classList.toggle('active', isAssetMediaMuted);
+      mutedButton.setAttribute('aria-pressed', isAssetMediaMuted ? 'true' : 'false');
+      mutedButton.textContent = isAssetMediaMuted ? '미디어 음소거 켜짐' : '미디어 소리 켜짐';
+    }
+    const loopButton = document.getElementById('asset-media-loop-toggle-btn');
+    if (loopButton) {
+      loopButton.classList.toggle('active', isAssetMediaLoopEnabled);
+      loopButton.setAttribute('aria-pressed', isAssetMediaLoopEnabled ? 'true' : 'false');
+      loopButton.textContent = isAssetMediaLoopEnabled ? '반복 재생 켜짐' : '반복 재생 꺼짐';
+    }
+  }
+
+  function setAssetMediaMuted(enabled, options = {}) {
+    isAssetMediaMuted = !!enabled;
+    if (activeAssetMediaElement instanceof HTMLVideoElement) {
+      activeAssetMediaElement.muted = isAssetMediaMuted;
+    }
+    renderAssetMediaPlaybackSettings();
+    saveSettings();
+    if (options.notify) showToast(isAssetMediaMuted ? '미디어 소리를 껐습니다' : '미디어 소리를 켰습니다');
+  }
+
+  function toggleAssetMediaMuted() {
+    setAssetMediaMuted(!isAssetMediaMuted, { notify: true });
+  }
+
+  function setAssetMediaLoop(enabled, options = {}) {
+    isAssetMediaLoopEnabled = !!enabled;
+    if (activeAssetMediaElement instanceof HTMLVideoElement) {
+      activeAssetMediaElement.loop = isAssetMediaLoopEnabled;
+    }
+    renderAssetMediaPlaybackSettings();
+    saveSettings();
+    if (options.notify) showToast(isAssetMediaLoopEnabled ? '현재 미디어를 반복 재생합니다' : '반복 재생을 끕니다');
+  }
+
+  function toggleAssetMediaLoop() {
+    setAssetMediaLoop(!isAssetMediaLoopEnabled, { notify: true });
   }
 
   function setAssetGridColumns(columns, options = {}) {

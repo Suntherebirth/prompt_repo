@@ -95,10 +95,14 @@
   let assetImageOrientation = 'portrait';
   let activeAssetPromptId = null;
   let activeAssetVariantId = 'base';
+  let activeAssetTagFilter = '';
   let editingAssetVariantPromptId = null;
+  let editingAssetVariantId = null;
   let editingAssetMediaPromptId = null;
   let editingAssetMediaVariantId = null;
   let showMissingAssetVersions = false;
+  let isAssetMediaMuted = false;
+  let isAssetMediaLoopEnabled = false;
   let assetDetailTransition = null;
   let isPrivateStealthMode = false;
   let isPrivateStealthEntryStage1Armed = false;
@@ -110,6 +114,7 @@
   let activeAssetMediaTimer = null;
   let activeAssetMediaKey = '';
   let activeAssetMediaElement = null;
+  let activeAssetMediaRequestId = 0;
   const lastAssetMediaSelection = new Map();
   let imageViewerScale = 1;
   let imageViewerTranslateX = 0;

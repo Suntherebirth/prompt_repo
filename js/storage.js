@@ -143,6 +143,8 @@
       assetGridColumns,
       assetImageOrientation,
       showMissingAssetVersions,
+      isAssetMediaMuted,
+      isAssetMediaLoopEnabled,
     };
   }
 
@@ -181,6 +183,8 @@
     setAssetGridColumns(storedSettings?.assetGridColumns ?? 5);
     setAssetImageOrientation(storedSettings?.assetImageOrientation ?? 'portrait');
     setShowMissingAssetVersions(storedSettings?.showMissingAssetVersions ?? false);
+    setAssetMediaMuted(storedSettings?.isAssetMediaMuted ?? false);
+    setAssetMediaLoop(storedSettings?.isAssetMediaLoopEnabled ?? false);
     saveSettings();
   }
 

@@ -409,6 +409,19 @@
         <div class="settings-option-description">현재 선택한 버전 이미지가 없는 에셋도 빈 카드로 표시합니다.</div>
         <button id="asset-missing-variant-toggle-btn" class="tap-compose-toggle-btn" type="button" aria-pressed="false" onclick="toggleAssetMissingVersions()">없는 버전 표시 꺼짐</button>
       </div>
+      <div class="settings-option-card">
+        <div class="settings-option-title">미디어 재생</div>
+        <div class="settings-option-description">버전 영상의 소리와 반복 재생 동작을 설정합니다.</div>
+        <div class="settings-level-row">
+          <button id="asset-media-muted-toggle-btn" class="tap-compose-toggle-btn" type="button" aria-pressed="false" onclick="toggleAssetMediaMuted()">미디어 소리 켜짐</button>
+          <button id="asset-media-loop-toggle-btn" class="tap-compose-toggle-btn" type="button" aria-pressed="false" onclick="toggleAssetMediaLoop()">반복 재생 꺼짐</button>
+        </div>
+      </div>
+      <div class="settings-option-card">
+        <div class="settings-option-title">버전 및 미디어 관리</div>
+        <div class="settings-option-description">에셋별 버전을 수정·삭제하고 연결된 미디어를 삭제합니다.</div>
+        <div class="asset-management-admin-list" id="asset-management-admin-list"></div>
+      </div>
       <button class="btn btn-secondary" type="button" onclick="moveToPromptWorkspace()">프롬프트 저장소로 이동</button>
     </div>
   </div>

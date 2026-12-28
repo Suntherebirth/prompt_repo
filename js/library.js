@@ -220,7 +220,7 @@
                 <div class="asset-management-detail-name">${esc(activePrompt.content || '이름 없는 에셋')}</div>
                 ${description ? `<div class="asset-management-detail-description">${esc(description)}</div>` : ''}
                 ${tags.length
-                  ? `<div class="asset-management-detail-tags">${tags.map(tag => `<span class="asset-management-detail-tag">${esc(tag)}</span>`).join('')}</div>`
+                  ? `<div class="asset-management-detail-tags">${tags.map(tag => `<button class="asset-management-detail-tag" type="button" data-asset-tag="${esc(tag)}">${esc(tag)}</button>`).join('')}</div>`
                   : ''}
               </div>
             </div>
@@ -267,6 +267,9 @@
         view.classList.add('asset-detail-entering');
       }
       view.querySelector('.asset-management-detail-back')?.addEventListener('click', closeAssetPromptDetail);
+      view.querySelectorAll('[data-asset-tag]').forEach(tag => {
+        tag.addEventListener('click', () => setAssetTagFilter(tag.dataset.assetTag));
+      });
       view.querySelector('.asset-management-detail-image')?.addEventListener('click', event => {
         playRandomAssetPromptMedia(activePrompt, event.currentTarget);
       });
@@ -306,7 +309,9 @@
     const pendingLoads = [];
     const corePrompts = sortPromptsForTagGrid(coreSelections.flatMap(({ mainCategory, subCategory }) => (
       getSortedPromptsForSubCategory(mainCategory, subCategory)
-    ))).filter(prompt => {
+    ))).filter(prompt => (
+      !activeAssetTagFilter || normalizePromptTags(prompt.tags).includes(activeAssetTagFilter)
+    )).filter(prompt => {
       if (showMissingAssetVersions) return true;
       const hasVariant = activeAssetVariantId === 'base'
         || (Array.isArray(prompt.variants) && prompt.variants.some(variant => variant.id === activeAssetVariantId));
@@ -315,6 +320,9 @@
       return promptHasOrientationImage(activeVariant, assetImageOrientation);
     });
     view.innerHTML = `
+      ${activeAssetTagFilter
+        ? `<div class="asset-management-filter-bar"><button class="workspace-asset-filter" type="button" onclick="clearAssetTagFilter()" title="${esc(activeAssetTagFilter)} 태그 필터 해제">태그: ${esc(activeAssetTagFilter)} <span aria-hidden="true">×</span></button></div>`
+        : ''}
       <div class="asset-management-grid">
         ${corePrompts.map(prompt => {
         const activeVariant = getAssetPromptVariant(prompt);
@@ -344,6 +352,20 @@
     });
     pendingLoads.forEach(prompt => queuePromptImageLoad(prompt, assetImageOrientation));
     shouldAnimatePromptTagSort = false;
+  }
+
+  function setAssetTagFilter(tag) {
+    activeAssetTagFilter = String(tag || '');
+    activeAssetPromptId = null;
+    renderAssetManagement();
+    renderLibraryHeader();
+  }
+
+  function clearAssetTagFilter() {
+    if (!activeAssetTagFilter) return;
+    activeAssetTagFilter = '';
+    renderAssetManagement();
+    renderLibraryHeader();
   }
 
   function openAssetPromptDetail(promptId, sourceRect = null) {
@@ -392,19 +414,26 @@
     return variant ? { ...variant, id: prompt.id } : prompt;
   }
 
-  function openAssetVariantModal(promptId) {
+  function openAssetVariantModal(promptId, variantId = null) {
     const prompt = prompts.find(item => String(item.id) === String(promptId));
     if (!prompt) return;
+    const variant = variantId
+      ? (prompt.variants || []).find(item => item.id === variantId)
+      : null;
     editingAssetVariantPromptId = prompt.id;
-    document.getElementById('asset-variant-name').value = '';
+    editingAssetVariantId = variant?.id || null;
+    document.getElementById('asset-variant-name').value = variant?.label || '';
     document.getElementById('asset-variant-portrait-file').value = '';
     document.getElementById('asset-variant-landscape-file').value = '';
+    document.getElementById('asset-variant-modal-title').textContent = variant ? '에셋 버전 수정' : '새 에셋 버전';
+    document.querySelector('#asset-variant-modal .modal-actions .btn-primary').textContent = variant ? '버전 수정' : '버전 추가';
     document.getElementById('asset-variant-modal').classList.add('open');
     document.getElementById('asset-variant-name').focus();
   }
 
   function closeAssetVariantModal() {
     editingAssetVariantPromptId = null;
+    editingAssetVariantId = null;
     document.getElementById('asset-variant-modal')?.classList.remove('open');
   }
 
@@ -486,12 +515,98 @@
     }
   }
 
+  function renderAssetManagementAdminList() {
+    const list = document.getElementById('asset-management-admin-list');
+    if (!list) return;
+    const visiblePrompts = prompts.filter(prompt => isPromptVisibleInCurrentMode(prompt));
+    list.innerHTML = visiblePrompts.map(prompt => {
+      const variants = Array.isArray(prompt.variants) ? prompt.variants : [];
+      return `
+        <details class="asset-admin-prompt" data-prompt-id="${esc(prompt.id)}">
+          <summary>
+            <span>${esc(prompt.content || '이름 없는 에셋')}</span>
+            <span>${variants.length}개 버전 · ${variants.reduce((count, variant) => count + (variant.media?.length || 0), (prompt.media?.length || 0))}개 미디어</span>
+          </summary>
+          <div class="asset-admin-variant-list">
+            ${renderAssetAdminVersion(prompt, null)}
+            ${variants.map(variant => renderAssetAdminVersion(prompt, variant)).join('')}
+          </div>
+        </details>
+      `;
+    }).join('');
+  }
+
+  function renderAssetAdminVersion(prompt, variant) {
+    const isBase = !variant;
+    const id = isBase ? 'base' : variant.id;
+    const label = isBase ? '기본 모습' : variant.label;
+    const media = isBase ? (prompt.media || []) : (variant.media || []);
+    return `
+      <div class="asset-admin-version" data-variant-id="${esc(id)}">
+        <div class="asset-admin-version-header">
+          <strong>${esc(label)}</strong>
+          <div>
+            ${isBase
+              ? ''
+              : `<button class="btn btn-secondary btn-sm" type="button" onclick="openAssetVariantModal('${esc(prompt.id)}', '${esc(id)}')">수정</button>
+                 <button class="btn btn-reset-soft btn-sm" type="button" onclick="deleteAssetVariant('${esc(prompt.id)}', '${esc(id)}')">삭제</button>`}
+            <button class="btn btn-secondary btn-sm" type="button" onclick="openAssetMediaModal('${esc(prompt.id)}', '${esc(id)}')">+ 미디어</button>
+          </div>
+        </div>
+        <div class="asset-admin-media-list">
+          ${media.map(entry => `
+            <div class="asset-admin-media-row">
+              <span>${esc(entry.fileName || entry.mimeType || '미디어')}</span>
+              <button class="btn btn-reset-soft btn-sm" type="button" onclick="deleteAssetMedia('${esc(prompt.id)}', '${esc(id)}', '${esc(entry.id)}')">삭제</button>
+            </div>
+          `).join('') || '<span class="asset-admin-media-empty">연결된 미디어가 없습니다.</span>'}
+        </div>
+      </div>
+    `;
+  }
+
+  async function deleteAssetVariant(promptId, variantId) {
+    const prompt = prompts.find(item => String(item.id) === String(promptId));
+    const variant = prompt?.variants?.find(item => item.id === variantId);
+    if (!prompt || !variant || !confirm(`"${variant.label}" 버전을 삭제하시겠습니까?`)) return;
+    const removedIds = [
+      variant.imageId,
+      variant.portraitImageId,
+      ...(Array.isArray(variant.media) ? variant.media.map(item => item.mediaId) : []),
+    ].filter(Boolean);
+    prompt.variants = (prompt.variants || []).filter(item => item.id !== variantId);
+    if (activeAssetVariantId === variantId) activeAssetVariantId = 'base';
+    save();
+    for (const id of removedIds) await deleteImageIfOrphaned(id);
+    render();
+    renderAssetManagementAdminList();
+    showToast('버전을 삭제했습니다');
+  }
+
+  async function deleteAssetMedia(promptId, variantId, mediaId) {
+    const prompt = prompts.find(item => String(item.id) === String(promptId));
+    if (!prompt) return;
+    const target = variantId === 'base'
+      ? prompt
+      : prompt.variants?.find(item => item.id === variantId);
+    const media = target?.media?.find(item => item.id === mediaId);
+    if (!media || !confirm(`"${media.fileName || '미디어'}"를 삭제하시겠습니까?`)) return;
+    target.media = (target.media || []).filter(item => item.id !== mediaId);
+    save();
+    if (media.mediaId) await deleteImageIfOrphaned(media.mediaId);
+    render();
+    renderAssetManagementAdminList();
+    showToast('미디어를 삭제했습니다');
+  }
+
   function handleAssetVariantModalBackdrop(event) {
     if (event.target.id === 'asset-variant-modal') closeAssetVariantModal();
   }
 
   async function saveAssetVariant() {
     const prompt = prompts.find(item => String(item.id) === String(editingAssetVariantPromptId));
+    const wasEditing = !!editingAssetVariantId;
+    const previousVariant = (prompt?.variants || []).find(item => item.id === editingAssetVariantId);
     const label = document.getElementById('asset-variant-name')?.value.trim() || '';
     const portraitFile = document.getElementById('asset-variant-portrait-file')?.files?.[0] || null;
     const landscapeFile = document.getElementById('asset-variant-landscape-file')?.files?.[0] || null;
@@ -500,7 +615,7 @@
       showToast('버전 이름을 입력하세요');
       return;
     }
-    if ((prompt.variants || []).some(variant => variant.label === label)) {
+    if ((prompt.variants || []).some(variant => variant.label === label && variant.id !== editingAssetVariantId)) {
       showToast('이미 있는 버전 이름입니다');
       return;
     }
@@ -515,22 +630,34 @@
           : Promise.resolve(''),
       ]);
       const variant = {
-        id: uid(),
+        id: editingAssetVariantId || uid(),
         label,
-        imageId,
+        imageId: imageId || (prompt.variants || []).find(item => item.id === editingAssetVariantId)?.imageId || '',
         imageData: '',
         imageName: imageId ? `${prompt.content} - ${label} - 가로` : '',
-        portraitImageId,
+        portraitImageId: portraitImageId || (prompt.variants || []).find(item => item.id === editingAssetVariantId)?.portraitImageId || '',
         portraitImageData: '',
-        portraitImageName: portraitImageId ? `${prompt.content} - ${label} - 세로` : '',
+        portraitImageName: (portraitImageId || (prompt.variants || []).find(item => item.id === editingAssetVariantId)?.portraitImageId)
+          ? `${prompt.content} - ${label} - 세로`
+          : '',
+        media: (prompt.variants || []).find(item => item.id === editingAssetVariantId)?.media || [],
       };
-      const updated = { ...prompt, variants: [...(Array.isArray(prompt.variants) ? prompt.variants : []), variant] };
+      const nextVariants = editingAssetVariantId
+        ? (prompt.variants || []).map(item => item.id === editingAssetVariantId ? variant : item)
+        : [...(Array.isArray(prompt.variants) ? prompt.variants : []), variant];
+      const updated = { ...prompt, variants: nextVariants };
       prompts = prompts.map(item => String(item.id) === String(prompt.id) ? updated : item);
       save();
+      const replacedImageIds = [
+        previousVariant?.imageId && previousVariant.imageId !== variant.imageId ? previousVariant.imageId : '',
+        previousVariant?.portraitImageId && previousVariant.portraitImageId !== variant.portraitImageId ? previousVariant.portraitImageId : '',
+      ].filter(Boolean);
+      for (const imageId of replacedImageIds) await deleteImageIfOrphaned(imageId);
       activeAssetVariantId = variant.id;
       closeAssetVariantModal();
       render();
-      showToast(`${label} 버전을 추가했습니다`);
+      if (typeof renderAssetManagementAdminList === 'function') renderAssetManagementAdminList();
+      showToast(wasEditing ? `${label} 버전을 수정했습니다` : `${label} 버전을 추가했습니다`);
     } catch {
       showToast('버전 이미지 저장 중 오류가 발생했습니다');
     }
@@ -543,6 +670,7 @@
 
   async function playRandomAssetPromptMedia(prompt, container) {
     if (!prompt || !container) return;
+    const requestId = ++activeAssetMediaRequestId;
     const item = getAssetPromptVariant(prompt);
     const media = Array.isArray(item?.media) ? item.media : [];
     if (!media.length) return;
@@ -559,36 +687,83 @@
       return;
     }
 
-    if (activeAssetMediaTimer) window.clearTimeout(activeAssetMediaTimer);
-    if (activeAssetMediaElement) restoreAssetPromptImage(container, activeAssetMediaElement, activeAssetMediaKey, true);
     lastAssetMediaSelection.set(key, selected.id);
     activeAssetMediaKey = key;
 
-    container.classList.add('is-playing-asset-media');
     const staticImage = container.querySelector('img, .empty-state');
-    if (staticImage) staticImage.hidden = true;
 
     const isVideo = String(selected.mimeType || '').startsWith('video/');
     const player = document.createElement(isVideo ? 'video' : 'img');
     player.className = 'asset-management-live-media';
     player.src = src;
     player.alt = selected.fileName || `${prompt.content} 버전 영상`;
-    activeAssetMediaElement = player;
     if (isVideo) {
-      player.muted = true;
+      player.muted = isAssetMediaMuted;
       player.playsInline = true;
       player.autoplay = true;
       player.controls = false;
-      player.loop = false;
+      player.loop = isAssetMediaLoopEnabled;
       player.addEventListener('ended', () => restoreAssetPromptImage(container, player, key), { once: true });
     }
+    player.classList.add('is-preparing');
     container.appendChild(player);
 
+    const ready = await waitForAssetMediaReady(player, isVideo);
+    if (!ready) {
+      player.remove();
+      return;
+    }
+    if (requestId !== activeAssetMediaRequestId) {
+      player.remove();
+      return;
+    }
+
+    if (activeAssetMediaTimer) window.clearTimeout(activeAssetMediaTimer);
+    const previousPlayer = activeAssetMediaElement;
+    if (previousPlayer && previousPlayer !== player) previousPlayer.remove();
+    activeAssetMediaElement = player;
+    container.classList.add('is-playing-asset-media');
+    staticImage?.classList.add('is-leaving-for-media');
+    player.classList.remove('is-preparing');
+    player.classList.add('is-ready');
+    if (staticImage) staticImage.hidden = false;
+
     if (isVideo) {
-      player.play().catch(() => restoreAssetPromptImage(container, player, key));
-    } else {
+      player.play().catch(() => {
+        player.muted = true;
+        player.play().catch(() => restoreAssetPromptImage(container, player, key));
+      });
+    } else if (!isAssetMediaLoopEnabled) {
       activeAssetMediaTimer = window.setTimeout(() => restoreAssetPromptImage(container, player, key), 5000);
     }
+  }
+
+  function waitForAssetMediaReady(player, isVideo) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        resolve(value);
+      };
+      const timeout = window.setTimeout(() => finish(false), 8000);
+      if (isVideo) {
+        player.addEventListener('loadeddata', () => finish(true), { once: true });
+        player.addEventListener('canplay', () => finish(true), { once: true });
+        player.addEventListener('error', () => finish(false), { once: true });
+        if (player.readyState >= 2) finish(true);
+        return;
+      }
+      if (player.decode) {
+        player.decode().then(() => finish(true)).catch(() => finish(!!player.complete && !!player.naturalWidth));
+      } else if (player.complete) {
+        finish(!!player.naturalWidth);
+      } else {
+        player.addEventListener('load', () => finish(true), { once: true });
+        player.addEventListener('error', () => finish(false), { once: true });
+      }
+    });
   }
 
   function restoreAssetPromptImage(container, player, key) {
@@ -601,6 +776,7 @@
     player.classList.add('is-leaving');
     if (staticImage) {
       staticImage.hidden = false;
+      staticImage.classList.remove('is-leaving-for-media');
       staticImage.classList.add('is-restoring');
     }
     window.setTimeout(() => {
@@ -608,8 +784,9 @@
       if (activeAssetMediaElement !== player) return;
       activeAssetMediaElement = null;
       container.classList.remove('is-playing-asset-media', 'is-restoring-asset-image');
+      staticImage?.classList.remove('is-leaving-for-media');
       staticImage?.classList.remove('is-restoring');
-    }, 280);
+    }, 360);
   }
 
   function ensureActiveCategoryState() {

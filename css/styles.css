@@ -245,6 +245,41 @@
       cursor: pointer;
     }
 
+    .workspace-asset-filter {
+      min-height: 34px;
+      margin: 0 auto 14px;
+      padding: 5px 10px;
+      border: 1px solid rgba(110, 213, 195, 0.34);
+      border-radius: 999px;
+      background: rgba(110, 213, 195, 0.1);
+      color: #A6E9DF;
+      font: inherit;
+      font-size: 0.66rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .workspace-asset-filter span {
+      margin-left: 3px;
+      color: #75CFC1;
+    }
+
+    .asset-management-filter-bar {
+      position: sticky;
+      top: -18px;
+      z-index: 6;
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      padding-top: 0;
+      pointer-events: none;
+    }
+
+    .asset-management-filter-bar .workspace-asset-filter {
+      pointer-events: auto;
+      backdrop-filter: blur(8px);
+    }
+
     .workspace-variant-toggle[hidden],
     .workspace-variant-menu[hidden] {
       display: none !important;
@@ -809,21 +844,34 @@
       object-fit: cover;
       border-radius: inherit;
       background: #10151D;
-      animation: assetLiveMediaIn .28s cubic-bezier(.16, 1, .3, 1) both;
+      opacity: 0;
       will-change: opacity, transform;
     }
 
+    .asset-management-live-media.is-preparing {
+      pointer-events: none;
+    }
+
+    .asset-management-live-media.is-ready {
+      animation: assetLiveMediaIn .42s cubic-bezier(.22, 1, .36, 1) both;
+    }
+
     .asset-management-live-media.is-leaving {
-      animation: assetLiveMediaOut .26s ease-in both;
+      animation: assetLiveMediaOut .34s ease-in-out both;
     }
 
     .asset-management-detail-image > img.is-restoring,
     .asset-management-detail-image > .empty-state.is-restoring {
-      animation: assetStaticImageRestore .28s ease-out both;
+      animation: assetStaticImageRestore .36s .02s ease-out both;
+    }
+
+    .asset-management-detail-image > img.is-leaving-for-media,
+    .asset-management-detail-image > .empty-state.is-leaving-for-media {
+      animation: assetStaticImageLeave .42s ease-in-out both;
     }
 
     @keyframes assetLiveMediaIn {
-      from { opacity: 0; transform: scale(.975); }
+      from { opacity: 0; transform: scale(.985); }
       to { opacity: 1; transform: scale(1); }
     }
 
@@ -835,6 +883,11 @@
     @keyframes assetStaticImageRestore {
       from { opacity: 0; }
       to { opacity: 1; }
+    }
+
+    @keyframes assetStaticImageLeave {
+      from { opacity: 1; }
+      to { opacity: 0; }
     }
 
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-image {
@@ -928,6 +981,7 @@
       color: #A6E9DF;
       font-size: 0.76rem;
       font-weight: 700;
+      cursor: pointer;
     }
 
     .asset-management-detail-variations {
@@ -1032,6 +1086,8 @@
     .asset-management-variation-card {
       min-width: 0;
       padding: 0;
+      display: flex;
+      flex-direction: column;
       overflow: hidden;
       border: 1px solid #334052;
       border-radius: 10px;
@@ -1050,6 +1106,7 @@
     .asset-management-variation-card .empty-state {
       display: block;
       width: 100%;
+      flex: 0 0 auto;
       aspect-ratio: 4 / 3;
       object-fit: contain;
       background: #11151C;
@@ -1064,6 +1121,16 @@
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    .asset-management-variation-card[data-orientation="landscape"] {
+      min-height: 0;
+    }
+
+    .asset-management-variation-card[data-orientation="landscape"] img,
+    .asset-management-variation-card[data-orientation="landscape"] .empty-state {
+      width: 100%;
+      aspect-ratio: 4 / 3;
     }
 
     .asset-management-variation-card > span:last-child {
@@ -6367,6 +6434,84 @@
       font-size: 0.84rem;
       font-weight: 700;
       color: #ece1ff;
+    }
+
+    .asset-management-admin-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .asset-admin-prompt,
+    .asset-admin-version {
+      border: 1px solid #303647;
+      border-radius: 9px;
+      background: #13131c;
+    }
+
+    .asset-admin-prompt summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px;
+      color: #E3E8F2;
+      cursor: pointer;
+    }
+
+    .asset-admin-prompt summary span:last-child {
+      color: #8E99AA;
+      font-size: 0.68rem;
+    }
+
+    .asset-admin-variant-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 0 8px 8px;
+    }
+
+    .asset-admin-version {
+      padding: 9px;
+    }
+
+    .asset-admin-version-header,
+    .asset-admin-version-header > div,
+    .asset-admin-media-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .asset-admin-version-header {
+      justify-content: space-between;
+      color: #DCE4F1;
+      font-size: 0.76rem;
+    }
+
+    .asset-admin-media-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .asset-admin-media-row {
+      justify-content: space-between;
+      color: #9DA9BB;
+      font-size: 0.7rem;
+    }
+
+    .asset-admin-media-row span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .asset-admin-media-empty {
+      color: #687386;
+      font-size: 0.68rem;
     }
 
     .settings-option-description {
