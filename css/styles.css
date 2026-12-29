@@ -253,10 +253,10 @@
 
     .asset-concept-another-hotspot {
       position: absolute;
-      top: 0;
       right: 0;
       bottom: 0;
-      width: 28%;
+      width: 26px;
+      height: 26px;
       z-index: 4;
       background: transparent;
       opacity: 0;
@@ -1391,7 +1391,8 @@
       color: #BF7180;
       font-size: 2rem;
       font-weight: 900;
-      animation: anotherGlyphPulse 3.8s ease-in-out infinite;
+      opacity: 1;
+      transform: none;
     }
 
     .asset-another-confirm-glyph.has-icon {
@@ -1472,11 +1473,6 @@
     @keyframes anotherOverlayIn {
       from { opacity: 0; }
       to { opacity: 1; }
-    }
-
-    @keyframes anotherGlyphPulse {
-      0%, 100% { opacity: .45; transform: scale(.96); }
-      50% { opacity: .92; transform: scale(1.04); }
     }
 
     @keyframes anotherConfirmSeal {

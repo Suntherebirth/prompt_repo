@@ -479,6 +479,7 @@
       clearPromptDescriptionPreview({ feedback: true });
     }
     if (leftPanelTab !== 'asset') {
+      resetAssetAnotherState();
       activeAssetPromptId = null;
     }
     const isPromptTab = leftPanelTab === 'prompt';
@@ -507,9 +508,8 @@
       setLeftPanelTab('asset');
       return;
     }
-    activeAssetPromptId = null;
+    closeAssetPromptDetail();
     closeSettingsDrawer();
-    renderAssetManagement();
   }
 
   function moveToPromptWorkspace() {

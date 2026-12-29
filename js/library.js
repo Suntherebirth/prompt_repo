@@ -119,6 +119,19 @@
     window.setTimeout(typeSequence, 180);
   }
 
+  function resetAssetAnotherState() {
+    activeAssetAnotherId = '';
+    pendingAssetAnotherId = null;
+    activeAssetTransitionText = '';
+    isAssetAnotherEntryStage1Armed = false;
+    activeAssetMediaRequestId += 1;
+    if (activeAssetMediaTimer) {
+      window.clearTimeout(activeAssetMediaTimer);
+      activeAssetMediaTimer = null;
+    }
+    document.querySelector('.asset-transition-dialog')?.remove();
+  }
+
   function hideAssetTransitionDialogFromOutside(event) {
     if (event.target.closest?.('.asset-transition-dialog-card')) return;
     document.querySelector('.asset-transition-dialog')?.remove();
@@ -445,7 +458,7 @@
     const previousVariantId = activeAssetVariantId;
     const nextVariantId = String(variantId || 'base');
     activeAssetVariantId = nextVariantId;
-    activeAssetAnotherId = '';
+    resetAssetAnotherState();
     renderAssetManagement();
     renderLibraryHeader();
     if (previousVariantId !== nextVariantId) animateAssetImageChange();
@@ -519,6 +532,12 @@
 
     if (activePrompt) {
       const activeVariant = getAssetPromptVariant(activePrompt);
+      if (activeAssetAnotherId && !(activeVariant?.another || []).some(
+        item => item.id === activeAssetAnotherId
+          && promptHasOrientationImage(item, assetImageOrientation)
+      )) {
+        resetAssetAnotherState();
+      }
       const activeImageItem = getActiveAssetImageItem(activePrompt);
       const hasStoredImage = promptHasOrientationImage(activeImageItem, assetImageOrientation);
       const imageSrc = hasStoredImage ? getPromptImageSource(activeImageItem, assetImageOrientation) : '';
@@ -674,8 +693,7 @@
       });
       view.querySelectorAll('.asset-management-variation-card').forEach(card => {
         card.addEventListener('click', event => {
-          const rect = card.getBoundingClientRect();
-          if (event.clientX >= rect.left + rect.width * 0.72) {
+          if (event.target.closest?.('.asset-concept-another-hotspot')) {
             event.preventDefault();
             event.stopPropagation();
             openAssetAnotherModal(activePrompt.id, card.dataset.variantId);
@@ -807,6 +825,7 @@
   }
 
   function setAssetTagFilter(tag) {
+    resetAssetAnotherState();
     activeAssetTagFilter = String(tag || '');
     activeAssetPromptId = null;
     renderAssetManagement();
@@ -821,6 +840,7 @@
 
   function toggleAssetTagBrowser() {
     if (leftPanelTab !== 'asset') return;
+    resetAssetAnotherState();
     activeAssetTagFilter = '';
     activeAssetPromptId = null;
     isAssetTagBrowserOpen = !isAssetTagBrowserOpen;
@@ -830,13 +850,18 @@
 
   function clearAssetTagFilter() {
     if (!activeAssetTagFilter) return;
+    resetAssetAnotherState();
     activeAssetTagFilter = '';
     renderAssetManagement();
     renderLibraryHeader();
   }
 
   function openAssetPromptDetail(promptId, sourceRect = null) {
-    activeAssetPromptId = String(promptId || '');
+    const nextPromptId = String(promptId || '');
+    if (nextPromptId !== String(activeAssetPromptId || '')) {
+      resetAssetAnotherState();
+    }
+    activeAssetPromptId = nextPromptId;
     if (sourceRect) {
       const next = getAssetDetailTargetRect();
       if (next) {
@@ -1368,6 +1393,7 @@
   }
 
   function closeAssetPromptDetail() {
+    resetAssetAnotherState();
     activeAssetPromptId = null;
     renderAssetManagement();
   }
