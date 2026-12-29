@@ -69,6 +69,89 @@
     return normalized;
   }
 
+  function getAssetPhotoSlots(promptList) {
+    return (Array.isArray(promptList) ? promptList : []).flatMap(prompt => [
+      prompt,
+      ...(Array.isArray(prompt?.variants) ? prompt.variants : []),
+    ]);
+  }
+
+  function getGlobalAnotherDefinitions(promptList) {
+    const definitions = new Map();
+    getAssetPhotoSlots(promptList).forEach(slot => {
+      (slot?.another || []).forEach(item => {
+        const key = String(item.anotherKey || '').trim();
+        if (!key || definitions.has(key)) return;
+        definitions.set(key, {
+          id: String(item.id || '').trim(),
+          anotherKey: key,
+          transitionText: String(item.transitionText || '').trim(),
+        });
+      });
+    });
+    return [...definitions.values()];
+  }
+
+  function synchronizeGlobalAnotherSlots(promptList) {
+    const definitions = getGlobalAnotherDefinitions(promptList);
+    if (!definitions.length) return;
+    getAssetPhotoSlots(promptList).forEach(slot => {
+      const current = Array.isArray(slot.another) ? slot.another : [];
+      const synchronized = definitions.map(definition => {
+        const matches = current.filter(item => item.anotherKey === definition.anotherKey);
+        const existing = matches.find(item =>
+          item.imageId || item.portraitImageId || item.imageData || item.portraitImageData
+        ) || matches[0];
+        return {
+          id: definition.id,
+          anotherKey: definition.anotherKey,
+          transitionText: definition.transitionText,
+          imageId: existing?.imageId || '',
+          imageData: existing?.imageData || '',
+          imageName: existing?.imageName || '',
+          portraitImageId: existing?.portraitImageId || '',
+          portraitImageData: existing?.portraitImageData || '',
+          portraitImageName: existing?.portraitImageName || '',
+          media: Array.isArray(existing?.media) ? existing.media : [],
+        };
+      });
+      const unnamed = current.filter(item => !String(item.anotherKey || '').trim());
+      slot.another = [...synchronized, ...unnamed];
+    });
+  }
+
+  function synchronizeAnotherDefinition(promptList, definition) {
+    const key = String(definition?.anotherKey || '').trim();
+    if (!key) return;
+    getAssetPhotoSlots(promptList).forEach(slot => {
+      let found = false;
+      slot.another = (Array.isArray(slot.another) ? slot.another : []).map(item => {
+        if (item.id !== definition.id && item.anotherKey !== key) return item;
+        found = true;
+        return {
+          ...item,
+          id: definition.id,
+          anotherKey: key,
+          transitionText: String(definition.transitionText || '').trim(),
+        };
+      });
+      if (!found) {
+        slot.another.push({
+          id: definition.id,
+          anotherKey: key,
+          transitionText: String(definition.transitionText || '').trim(),
+          imageId: '',
+          imageData: '',
+          imageName: '',
+          portraitImageId: '',
+          portraitImageData: '',
+          portraitImageName: '',
+          media: [],
+        });
+      }
+    });
+  }
+
   function normalizePrompt(prompt) {
     if (!prompt) return null;
     const mainCategory = (prompt.mainCategory ?? '').trim();

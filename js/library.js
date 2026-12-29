@@ -112,7 +112,7 @@
         }
         typingSpan.textContent += segment.text[cursor];
         cursor += 1;
-        window.setTimeout(typeNext, segment.text[cursor - 1] === ' ' ? 10 : 28);
+        window.setTimeout(typeNext, segment.text[cursor - 1] === ' ' ? 24 : 56);
       };
       typeNext();
     };
@@ -147,7 +147,7 @@
       .filter(Boolean);
     const keyTemplate = keyCandidates.length
       ? keyCandidates[Math.floor(Math.random() * keyCandidates.length)]
-      : '[name]의 숨겨진 장면을 열어볼까요?';
+      : '[name]의 숨겨진 장면을 본다';
     const rawName = String(prompt.description || '').split('|')[0]?.trim() || prompt.content || '이 에셋';
     const name = rawName.replace(/\s+/g, '');
     const confirmText = keyTemplate.replace(/\[name\]/g, name);
@@ -174,12 +174,12 @@
       const nextOverlay = document.getElementById('asset-another-confirm-modal');
       if (nextOverlay) nextOverlay.hidden = true;
       renderAssetManagement();
-      showAssetTransitionDialog();
       requestAnimationFrame(() => {
         nextDetailImage?.classList.remove('is-another-transitioning');
         document.querySelector('.asset-management-detail-image')?.classList.add('is-another-revealed');
         window.setTimeout(() => {
           document.querySelector('.asset-management-detail-image')?.classList.remove('is-another-revealed');
+          showAssetTransitionDialog();
         }, 600);
       });
     }, 240);
@@ -189,19 +189,20 @@
     const variant = getAssetPromptVariant(prompt);
     if (!activeAssetAnotherId) return variant;
     const target = activeAssetVariantId === 'base' ? prompt : variant;
-    return (target?.another || []).find(item => item.id === activeAssetAnotherId) || variant;
+    const another = (target?.another || []).find(item => item.id === activeAssetAnotherId);
+    return another && promptHasOrientationImage(another, assetImageOrientation) ? another : variant;
   }
 
   function getAssetConceptAnotherItems(prompt, variantId) {
     if (!prompt) return [];
-    return variantId === 'base'
+    const items = variantId === 'base'
       ? (Array.isArray(prompt.another) ? prompt.another : [])
       : ((prompt.variants || []).find(item => item.id === variantId)?.another || []);
+    return items.filter(item => promptHasOrientationImage(item, assetImageOrientation));
   }
 
   function getAssetAnotherCount(prompt) {
-    return (prompt?.another?.length || 0)
-      + (prompt?.variants || []).reduce((sum, variant) => sum + (variant.another?.length || 0), 0);
+    return getGlobalAnotherDefinitions([prompt]).length;
   }
 
   async function deleteAssetAnother(promptId, variantId, anotherId) {
@@ -210,15 +211,22 @@
       ? prompt
       : prompt?.variants?.find(item => item.id === variantId);
     const another = target?.another?.find(item => item.id === anotherId);
-    if (!another || !confirm('이 어나더 사진을 삭제하시겠습니까?')) return;
-    target.another = target.another.filter(item => item.id !== anotherId);
+    if (!another || !confirm('이 어나더를 모든 에셋에서 삭제하시겠습니까?')) return;
+    const removedIds = getAssetPhotoSlots(prompts).flatMap(slot =>
+      (slot.another || [])
+        .filter(item => item.id === anotherId)
+        .flatMap(item => [
+          item.imageId,
+          item.portraitImageId,
+          ...(Array.isArray(item.media) ? item.media.map(media => media.mediaId) : []),
+        ])
+    );
+    getAssetPhotoSlots(prompts).forEach(slot => {
+      slot.another = (slot.another || []).filter(item => item.id !== anotherId);
+    });
     if (activeAssetAnotherId === anotherId) activeAssetAnotherId = '';
     save();
-    for (const imageId of [
-      another.imageId,
-      another.portraitImageId,
-      ...(Array.isArray(another.media) ? another.media.map(item => item.mediaId) : []),
-    ].filter(Boolean)) {
+    for (const imageId of removedIds.filter(Boolean)) {
       await deleteImageIfOrphaned(imageId);
     }
     render();
@@ -295,6 +303,7 @@
       target.another = existingAnother
         ? (target.another || []).map(item => item.id === editingAssetAnotherId ? another : item)
         : [...(Array.isArray(target.another) ? target.another : []), another];
+      synchronizeAnotherDefinition(prompts, another);
       save();
       closeAssetAnotherModal();
       render();
@@ -555,8 +564,9 @@
                 <span class="asset-another-confirm-overlay" id="asset-another-confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="asset-another-confirm-title">
                   <span class="asset-another-confirm-card">
                     <span class="asset-another-confirm-glyph" aria-hidden="true">?</span>
-                    <span class="asset-another-confirm-text" id="asset-another-confirm-title"></span>
-                    <span class="asset-another-confirm-yes" role="button" tabindex="0" onclick="confirmOpenAssetAnother()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();confirmOpenAssetAnother();}">열어보기</span>
+                    <span class="asset-another-confirm-content">
+                      <span class="asset-another-confirm-text asset-another-confirm-choice" id="asset-another-confirm-title" role="button" tabindex="0" onclick="confirmOpenAssetAnother()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();confirmOpenAssetAnother();}"></span>
+                    </span>
                   </span>
                 </span>
                 ${imageSrc
