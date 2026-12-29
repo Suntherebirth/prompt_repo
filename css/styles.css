@@ -252,14 +252,15 @@
     }
 
     .workspace-another-toggle {
-      width: 28px;
-      min-height: 42px;
-      margin-left: -2px;
+      width: 54px;
+      min-height: 48px;
+      margin-left: -12px;
       padding: 0;
       border: 0;
       background: transparent;
       opacity: 0;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     .asset-concept-another-hotspot {
