@@ -490,7 +490,9 @@
     const previousOrientation = assetImageOrientation;
     assetImageOrientation = normalizeAssetImageOrientation(orientation);
     saveSettings();
+    skipAssetDetailEnterAnimation = previousOrientation !== assetImageOrientation;
     renderAssetManagement();
+    skipAssetDetailEnterAnimation = false;
     renderLibraryHeader();
     if (previousOrientation !== assetImageOrientation) animateAssetImageChange();
     if (options.notify) {

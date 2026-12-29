@@ -129,6 +129,9 @@
   let activeAssetMediaElement = null;
   let failedAssetImageIds = new Set();
   let assetAnotherGridCrossfadeTimer = null;
+  let assetConceptWipeTimer = null;
+  let assetOrientationTransitionTimer = null;
+  let skipAssetDetailEnterAnimation = false;
   let activeAssetMediaRequestId = 0;
   const lastAssetMediaSelection = new Map();
   let imageViewerScale = 1;

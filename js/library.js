@@ -601,20 +601,73 @@
       showToast(`${getAssetConceptOrientationLabel(orientationLimit)} 컨셉입니다`);
       return;
     }
+    const snapshot = previousVariantId !== nextVariantId ? captureAssetImageSnapshot() : null;
     activeAssetVariantId = nextVariantId;
     resetAssetAnotherState();
+    skipAssetDetailEnterAnimation = !!snapshot;
     renderAssetManagement();
+    skipAssetDetailEnterAnimation = false;
     renderLibraryHeader();
-    if (previousVariantId !== nextVariantId) animateAssetImageChange();
+    if (snapshot) animateAssetConceptChange(snapshot);
+  }
+
+  function getAssetCurrentImageSrc(container) {
+    return container?.querySelector(':scope > img:not(.asset-concept-wipe-previous):not(.asset-management-card-crossfade-previous):not(.asset-management-live-media)')?.src || '';
+  }
+
+  function captureAssetImageSnapshot() {
+    const view = document.getElementById('asset-management-view');
+    if (!view || leftPanelTab !== 'asset') return null;
+    return {
+      cards: new Map([...view.querySelectorAll('.asset-management-card')]
+        .map(card => [card.dataset.promptId, getAssetCurrentImageSrc(card)])),
+      detail: getAssetCurrentImageSrc(view.querySelector('.asset-management-detail-image')),
+    };
+  }
+
+  // 컨셉 전환은 다른 장면으로 넘어가는 느낌이 나도록, 이전 사진을 왼쪽에서 오른쪽으로 걷어내며 새 사진을 드러낸다.
+  // 카드마다 조금씩 늦게 시작해 목록 전체에 물결처럼 지나가게 한다.
+  function animateAssetConceptChange(snapshot) {
+    const view = document.getElementById('asset-management-view');
+    if (!view || !snapshot) return;
+    window.clearTimeout(assetConceptWipeTimer);
+    view.querySelectorAll('.asset-concept-wipe-previous').forEach(image => image.remove());
+    const targets = [
+      ...[...view.querySelectorAll('.asset-management-card')]
+        .map(card => [card, snapshot.cards.get(card.dataset.promptId)]),
+      [view.querySelector('.asset-management-detail-image'), snapshot.detail],
+    ].filter(([container]) => !!container);
+    targets.forEach(([container, previousSrc], index) => {
+      container.style.setProperty('--asset-concept-wipe-delay', `${Math.min(index, 12) * 28}ms`);
+      if (!previousSrc || previousSrc === getAssetCurrentImageSrc(container)) return;
+      const previousImage = document.createElement('img');
+      previousImage.className = 'asset-concept-wipe-previous';
+      previousImage.src = previousSrc;
+      previousImage.alt = '';
+      previousImage.setAttribute('aria-hidden', 'true');
+      container.append(previousImage);
+    });
+    view.classList.remove('is-concept-wiping');
+    void view.offsetWidth;
+    view.classList.add('is-concept-wiping');
+    assetConceptWipeTimer = window.setTimeout(() => {
+      assetConceptWipeTimer = null;
+      view.classList.remove('is-concept-wiping');
+      view.querySelectorAll('.asset-concept-wipe-previous').forEach(image => image.remove());
+    }, 560 + Math.min(targets.length - 1, 12) * 28);
   }
 
   function animateAssetImageChange() {
     const view = document.getElementById('asset-management-view');
     if (!view || leftPanelTab !== 'asset') return;
+    window.clearTimeout(assetOrientationTransitionTimer);
     view.classList.remove('asset-image-transitioning');
     void view.offsetWidth;
     view.classList.add('asset-image-transitioning');
-    window.setTimeout(() => view.classList.remove('asset-image-transitioning'), 240);
+    assetOrientationTransitionTimer = window.setTimeout(() => {
+      assetOrientationTransitionTimer = null;
+      view.classList.remove('asset-image-transitioning');
+    }, 360);
   }
 
   function renderLibraryLayout() {
@@ -881,7 +934,7 @@
             </div>
             <div class="asset-management-detail-variations">
               <div class="asset-management-detail-variations-header">
-                <div class="asset-management-detail-variations-title">다른 컨셉</div>
+                <div class="asset-management-detail-variations-title">컨셉</div>
                 <div class="asset-management-detail-variation-actions">
                   <button class="asset-management-detail-add" type="button" data-asset-action="add-variant" data-prompt-id="${esc(activePrompt.id)}">+ 컨셉</button>
                   <button class="asset-management-detail-add" type="button" data-asset-action="add-media" data-prompt-id="${esc(activePrompt.id)}" data-variant-id="${esc(detailVariantId)}" data-another-id="${esc(activeAssetAnotherId)}">+ 미디어</button>
@@ -941,6 +994,8 @@
           view.classList.remove('asset-detail-entering');
         }, { once: true });
         assetDetailTransition = null;
+      } else if (skipAssetDetailEnterAnimation) {
+        view.classList.remove('asset-detail-entering');
       } else {
         view.classList.remove('asset-detail-entering');
         void view.offsetWidth;
