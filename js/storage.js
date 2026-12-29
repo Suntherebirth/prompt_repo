@@ -3,7 +3,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       const loaded = raw ? JSON.parse(raw) : [];
       prompts = loaded.map(normalizePrompt).filter(Boolean);
-      synchronizeGlobalAnotherSlots(prompts);
+      synchronizeGlobalAssetIrps(prompts);
     } catch { prompts = []; }
 
     try {
@@ -99,7 +99,7 @@
   }
 
   function save() {
-    synchronizeGlobalAnotherSlots(prompts);
+    synchronizeGlobalAssetIrps(prompts);
     const promptPayload = prompts.map(cleanPrompt);
     const composedPayload = composedPrompts.map(item => {
       const items = Array.isArray(item.items) ? sortPromptsByCategoryOrder(item.items) : [];

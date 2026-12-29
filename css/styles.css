@@ -7160,6 +7160,61 @@
       border-left: 2px solid rgba(110, 213, 195, 0.2);
     }
 
+    .asset-admin-item-label {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .asset-admin-irp {
+      width: 100%;
+      margin-top: 6px;
+      color: #AAB5C6;
+      font-size: 0.68rem;
+    }
+
+    .asset-admin-irp summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+    }
+
+    .asset-admin-irp summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .asset-admin-irp textarea {
+      width: 100%;
+      min-height: 68px;
+      margin-top: 5px;
+      resize: vertical;
+      border: 1px solid #344052;
+      border-radius: 7px;
+      background: #0D1016;
+      color: #E5EBF5;
+      padding: 8px 9px;
+      font: inherit;
+      line-height: 1.45;
+    }
+
+    .asset-admin-irp-badge {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(110, 213, 195, 0.12);
+      color: #82D7C5;
+      font-size: 0.61rem;
+    }
+
+    .asset-admin-irp-badge.is-empty {
+      background: rgba(132, 144, 162, 0.12);
+      color: #8490A2;
+    }
+
     .asset-admin-media-empty {
       color: #687386;
       font-size: 0.68rem;

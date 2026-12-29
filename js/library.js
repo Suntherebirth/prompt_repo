@@ -267,6 +267,8 @@
     const another = (target?.another || []).find(item => item.id === anotherId);
     document.getElementById('asset-another-key').value = another?.anotherKey || '';
     document.getElementById('asset-another-transition-text').value = another?.transitionText || '';
+    const irpInput = document.getElementById('asset-another-irp');
+    if (irpInput) irpInput.value = another?.irp || '';
     document.getElementById('asset-another-portrait-file').value = '';
     document.getElementById('asset-another-landscape-file').value = '';
     document.getElementById('asset-another-modal-title').textContent = another ? '어나더 수정' : '어나더 사진 추가';
@@ -289,6 +291,7 @@
     const prompt = prompts.find(item => String(item.id) === String(editingAssetAnotherPromptId));
     const anotherKey = document.getElementById('asset-another-key')?.value.trim() || '';
     const transitionText = document.getElementById('asset-another-transition-text')?.value.trim() || '';
+    const irp = document.getElementById('asset-another-irp')?.value.trim() || '';
     const portraitFile = document.getElementById('asset-another-portrait-file')?.files?.[0];
     const landscapeFile = document.getElementById('asset-another-landscape-file')?.files?.[0];
     if (!prompt) return;
@@ -316,11 +319,13 @@
         portraitImageId: portraitImageId || existingAnother?.portraitImageId || '',
         portraitImageData: '',
         portraitImageName: portraitImageId ? portraitFile.name : (existingAnother?.portraitImageName || ''),
+        irp,
         media: existingAnother?.media || [],
       };
       target.another = existingAnother
         ? (target.another || []).map(item => item.id === editingAssetAnotherId ? another : item)
         : [...(Array.isArray(target.another) ? target.another : []), another];
+      synchronizeAssetAnotherIrp(prompts, editingAssetAnotherVariantId, another, irp);
       synchronizeAnotherDefinition(prompts, editingAssetAnotherVariantId, another);
       save();
       closeAssetAnotherModal();
@@ -1014,6 +1019,8 @@
     document.getElementById('asset-variant-portrait-file').value = '';
     document.getElementById('asset-variant-landscape-file').value = '';
     document.getElementById('asset-variant-is-private').checked = !!variant?.isPrivate;
+    const irpInput = document.getElementById('asset-variant-irp');
+    if (irpInput) irpInput.value = variant?.irp || '';
     document.getElementById('asset-variant-modal-title').textContent = variant ? '에셋 컨셉 수정' : '새 에셋 컨셉';
     document.querySelector('#asset-variant-modal .modal-actions .btn-primary').textContent = variant ? '컨셉 수정' : '컨셉 추가';
     document.getElementById('asset-variant-modal').classList.add('open');
@@ -1032,6 +1039,8 @@
     editingAssetMediaAnotherId = String(anotherId || '');
     const fileInput = document.getElementById('asset-media-files');
     if (fileInput) fileInput.value = '';
+    const irpInput = document.getElementById('asset-media-irp');
+    if (irpInput) irpInput.value = '';
     const prompt = prompts.find(item => String(item.id) === editingAssetMediaPromptId);
     if (!prompt || !isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)) {
       editingAssetMediaPromptId = null;
@@ -1082,6 +1091,7 @@
   async function saveAssetMedia() {
     const files = [...(document.getElementById('asset-media-files')?.files || [])]
       .filter(file => file.type.startsWith('video/') || file.type === 'image/gif');
+    const irp = document.getElementById('asset-media-irp')?.value.trim() || '';
     if (!editingAssetMediaPromptId) return;
     if (!files.length) {
       showToast('GIF 또는 동영상 파일을 선택하세요');
@@ -1116,6 +1126,7 @@
           data: '',
           mimeType: file.type,
           fileName: file.name,
+          irp,
         });
       }
 
@@ -1209,6 +1220,12 @@
           <button class="btn btn-secondary btn-sm" type="button" data-admin-action="set-icon" data-prompt-id="${esc(prompt.id)}">아이콘 설정</button>
           ${prompt.iconImageId || prompt.iconImageData ? `<button class="btn btn-reset-soft btn-sm" type="button" data-admin-action="delete-icon" data-prompt-id="${esc(prompt.id)}">아이콘 삭제</button>` : ''}
           <button class="btn btn-secondary btn-sm" type="button" data-admin-action="add-variant" data-prompt-id="${esc(prompt.id)}">+ 컨셉 추가</button>
+          ${renderAssetIrpControl({
+            promptId: prompt.id,
+            kind: 'icon',
+            label: '공유 아이콘 IRP',
+            value: prompt.iconIrp,
+          })}
         </div>
       </div>
       <div class="asset-media-manager-versions">
@@ -1217,7 +1234,65 @@
       </div>
     `;
     bindAssetAdminActions(main);
+    bindAssetIrpEditors(main);
     renderAssetIcon(prompt, main.querySelector('.asset-management-detail-icon'));
+  }
+
+  function renderAssetIrpControl({ promptId, variantId = 'base', anotherId = '', mediaId = '', kind, label, value = '' }) {
+    const text = String(value || '');
+    return `
+      <details class="asset-admin-irp">
+        <summary>${esc(label)} ${text ? '<span class="asset-admin-irp-badge">등록됨</span>' : '<span class="asset-admin-irp-badge is-empty">추가</span>'}</summary>
+        <textarea
+          rows="3"
+          data-asset-irp="${esc(kind)}"
+          data-prompt-id="${esc(promptId)}"
+          data-variant-id="${esc(variantId)}"
+          data-another-id="${esc(anotherId)}"
+          data-media-id="${esc(mediaId)}"
+          placeholder="이 항목을 다시 만들기 위한 재현 프롬프트"
+        >${esc(text)}</textarea>
+      </details>
+    `;
+  }
+
+  function bindAssetIrpEditors(container) {
+    container.querySelectorAll('[data-asset-irp]').forEach(input => {
+      input.addEventListener('change', () => {
+        const prompt = prompts.find(item => String(item.id) === String(input.dataset.promptId));
+        if (!prompt) return;
+        const variantId = input.dataset.variantId || 'base';
+        const target = variantId === 'base'
+          ? prompt
+          : (prompt.variants || []).find(item => item.id === variantId);
+        if (!target) return;
+        const irp = input.value.trim();
+        const another = input.dataset.anotherId
+          ? (target.another || []).find(item => item.id === input.dataset.anotherId)
+          : null;
+        const kind = input.dataset.assetIrp;
+        if (kind === 'icon') {
+          synchronizeGlobalIconIrp(prompts, irp);
+        } else if (kind === 'concept') {
+          synchronizeAssetConceptIrp(prompts, variantId, irp);
+        } else if (kind === 'another' && another) {
+          synchronizeAssetAnotherIrp(prompts, variantId, another, irp);
+        } else if (kind === 'media') {
+          const owner = another || target;
+          const media = (owner.media || []).find(item => item.id === input.dataset.mediaId);
+          if (media) media.irp = irp;
+        } else {
+          return;
+        }
+        save();
+        const badge = input.closest('.asset-admin-irp')?.querySelector('.asset-admin-irp-badge');
+        if (badge) {
+          badge.textContent = irp ? '등록됨' : '추가';
+          badge.classList.toggle('is-empty', !irp);
+        }
+        showToast('IRP를 저장했습니다');
+      });
+    });
   }
 
   function renderAssetAdminVersion(prompt, variant) {
@@ -1238,16 +1313,43 @@
             <button class="btn btn-secondary btn-sm" type="button" data-admin-action="add-another" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}">+ 어나더</button>
           </div>
         </div>
+        ${renderAssetIrpControl({
+          promptId: prompt.id,
+          variantId: id,
+          kind: 'concept',
+          label: `${label} 공유 IRP`,
+          value: (isBase ? prompt.irp : variant.irp),
+        })}
         <div class="asset-admin-media-list">
           ${(isBase ? (prompt.media || []) : (variant.media || [])).map(entry => `
             <div class="asset-admin-media-row">
-              <span>기본 사진 · ${esc(entry.fileName || entry.mimeType || '미디어')}</span>
+              <div class="asset-admin-item-label">
+                <span>기본 사진 · ${esc(entry.fileName || entry.mimeType || '미디어')}</span>
+                ${renderAssetIrpControl({
+                  promptId: prompt.id,
+                  variantId: id,
+                  mediaId: entry.id,
+                  kind: 'media',
+                  label: '미디어 IRP',
+                  value: entry.irp,
+                })}
+              </div>
               <button class="btn btn-reset-soft btn-sm" type="button" data-admin-action="delete-media" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-media-id="${esc(entry.id)}">삭제</button>
             </div>
           `).join('')}
           ${another.map((item, index) => `
             <div class="asset-admin-media-row">
-              <span>${esc(item.anotherKey || `이름 없는 어나더 ${index + 1}`)}</span>
+              <div class="asset-admin-item-label">
+                <span>${esc(item.anotherKey || `이름 없는 어나더 ${index + 1}`)}</span>
+                ${renderAssetIrpControl({
+                  promptId: prompt.id,
+                  variantId: id,
+                  anotherId: item.id,
+                  kind: 'another',
+                  label: '공유 어나더 IRP',
+                  value: item.irp,
+                })}
+              </div>
               <div>
                 <button class="btn btn-secondary btn-sm" type="button" data-admin-action="add-media" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-another-id="${esc(item.id)}">+ 미디어</button>
                 <button class="btn btn-secondary btn-sm" type="button" data-admin-action="edit-another" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-another-id="${esc(item.id)}">수정</button>
@@ -1256,7 +1358,18 @@
             </div>
             ${(item.media || []).map(entry => `
               <div class="asset-admin-media-row asset-admin-media-row--nested">
-                <span>${esc(entry.fileName || entry.mimeType || '미디어')}</span>
+                <div class="asset-admin-item-label">
+                  <span>${esc(entry.fileName || entry.mimeType || '미디어')}</span>
+                  ${renderAssetIrpControl({
+                    promptId: prompt.id,
+                    variantId: id,
+                    anotherId: item.id,
+                    mediaId: entry.id,
+                    kind: 'media',
+                    label: '미디어 IRP',
+                    value: entry.irp,
+                  })}
+                </div>
                 <button class="btn btn-reset-soft btn-sm" type="button" data-admin-action="delete-media" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-another-id="${esc(item.id)}" data-media-id="${esc(entry.id)}">삭제</button>
               </div>
             `).join('')}
@@ -1471,6 +1584,7 @@
     const portraitFile = document.getElementById('asset-variant-portrait-file')?.files?.[0] || null;
     const landscapeFile = document.getElementById('asset-variant-landscape-file')?.files?.[0] || null;
     const isPrivate = !!document.getElementById('asset-variant-is-private')?.checked;
+    const irp = document.getElementById('asset-variant-irp')?.value.trim() || '';
     if (!prompt) return;
     if (!label) {
       showToast('컨셉 이름을 입력하세요');
@@ -1502,6 +1616,7 @@
         portraitImageName: (portraitImageId || (prompt.variants || []).find(item => item.id === editingAssetVariantId)?.portraitImageId)
           ? `${prompt.content} - ${label} - 세로`
           : '',
+        irp,
         media: (prompt.variants || []).find(item => item.id === editingAssetVariantId)?.media || [],
         another: (prompt.variants || []).find(item => item.id === editingAssetVariantId)?.another || [],
       };
@@ -1510,6 +1625,7 @@
         : [...(Array.isArray(prompt.variants) ? prompt.variants : []), variant];
       const updated = { ...prompt, variants: nextVariants };
       prompts = prompts.map(item => String(item.id) === String(prompt.id) ? updated : item);
+      synchronizeAssetConceptIrp(prompts, variant.id, irp);
       save();
       const replacedImageIds = [
         previousVariant?.imageId && previousVariant.imageId !== variant.imageId ? previousVariant.imageId : '',

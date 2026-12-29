@@ -22,6 +22,7 @@
       portraitImageId: String(variant.portraitImageId || '').trim(),
       portraitImageData: sanitizeLocalMediaUrl(variant.portraitImageData, 'image'),
       portraitImageName: String(variant.portraitImageName || '').trim(),
+      irp: String(variant.irp || '').trim(),
       media: Array.isArray(variant.media)
         ? variant.media.map(normalizePromptMedia).filter(Boolean)
         : [],
@@ -46,6 +47,7 @@
       portraitImageId: String(item.portraitImageId || '').trim(),
       portraitImageData: sanitizeLocalMediaUrl(item.portraitImageData, 'image'),
       portraitImageName: String(item.portraitImageName || '').trim(),
+      irp: String(item.irp || '').trim(),
       media: Array.isArray(item.media)
         ? item.media.map(normalizePromptMedia).filter(Boolean)
         : [],
@@ -65,6 +67,7 @@
       ),
       mimeType: String(media.mimeType || '').trim(),
       fileName: String(media.fileName || '').trim(),
+      irp: String(media.irp || '').trim(),
     };
     return normalized;
   }
@@ -94,11 +97,20 @@
         const id = String(item.id || '').trim();
         const anotherKey = String(item.anotherKey || '').trim();
         const identity = anotherKey ? `key:${anotherKey}` : `id:${id}`;
-        if (!id || definitions.has(identity)) return;
+        if (!id) return;
+        const existing = definitions.get(identity);
+        if (existing) {
+          if (!existing.irp && item.irp) existing.irp = String(item.irp).trim();
+          if (!existing.transitionText && item.transitionText) {
+            existing.transitionText = String(item.transitionText).trim();
+          }
+          return;
+        }
         definitions.set(identity, {
           id,
           anotherKey,
           transitionText: String(item.transitionText || '').trim(),
+          irp: String(item.irp || '').trim(),
         });
       });
     });
@@ -129,6 +141,7 @@
           portraitImageId: existing?.portraitImageId || '',
           portraitImageData: existing?.portraitImageData || '',
           portraitImageName: existing?.portraitImageName || '',
+          irp: definition.irp || '',
           media: Array.isArray(existing?.media) ? existing.media : [],
         };
       });
@@ -140,18 +153,20 @@
     const id = String(definition?.id || '').trim();
     if (!id) return;
     const key = String(definition?.anotherKey || '').trim();
+    const irp = String(definition?.irp || '').trim();
     getAssetConceptSlots(promptList)
       .filter(entry => entry.variantId === variantId)
       .forEach(({ slot }) => {
       let found = false;
       slot.another = (Array.isArray(slot.another) ? slot.another : []).map(item => {
-        if (item.id !== id) return item;
+        if (item.id !== id && !(key && item.anotherKey === key)) return item;
         found = true;
         return {
           ...item,
           id,
           anotherKey: key,
           transitionText: String(definition.transitionText || '').trim(),
+          irp,
         };
       });
       if (!found) {
@@ -165,10 +180,98 @@
           portraitImageId: '',
           portraitImageData: '',
           portraitImageName: '',
+          irp,
           media: [],
         });
       }
     });
+  }
+
+  function synchronizeAssetConceptIrp(promptList, variantId, irp) {
+    const nextIrp = String(irp || '').trim();
+    const entries = getAssetConceptSlots(promptList);
+    const source = entries.find(entry => entry.variantId === variantId);
+    const conceptIdentity = variantId === 'base'
+      ? 'base'
+      : String(source?.slot?.label || '').trim() || variantId;
+    entries
+      .filter(entry => (
+        entry.variantId === 'base'
+          ? conceptIdentity === 'base'
+          : String(entry.slot?.label || '').trim() === conceptIdentity
+      ))
+      .forEach(({ slot }) => {
+        slot.irp = nextIrp;
+      });
+  }
+
+  function synchronizeGlobalIconIrp(promptList, irp) {
+    const nextIrp = String(irp || '').trim();
+    (Array.isArray(promptList) ? promptList : []).forEach(prompt => {
+      prompt.iconIrp = nextIrp;
+    });
+  }
+
+  function synchronizeGlobalAssetIrps(promptList) {
+    const list = Array.isArray(promptList) ? promptList : [];
+    const iconIrp = list.find(prompt => String(prompt.iconIrp || '').trim())?.iconIrp || '';
+    synchronizeGlobalIconIrp(list, iconIrp);
+
+    const entries = getAssetConceptSlots(list);
+    const conceptIrps = new Map();
+    entries.forEach(({ slot, variantId }) => {
+      const irp = String(slot.irp || '').trim();
+      const identity = variantId === 'base' ? 'base' : String(slot.label || '').trim() || variantId;
+      if (irp && !conceptIrps.has(identity)) conceptIrps.set(identity, irp);
+    });
+    entries.forEach(({ slot, variantId }) => {
+      const identity = variantId === 'base' ? 'base' : String(slot.label || '').trim() || variantId;
+      if (conceptIrps.has(identity)) slot.irp = conceptIrps.get(identity);
+    });
+
+    synchronizeGlobalAnotherSlots(list);
+    const anotherIrps = new Map();
+    entries.forEach(({ slot, variantId }) => {
+      const conceptIdentity = variantId === 'base' ? 'base' : String(slot.label || '').trim() || variantId;
+      (slot.another || []).forEach(another => {
+        const anotherIdentity = String(another.anotherKey || '').trim() || String(another.id || '').trim();
+        const irp = String(another.irp || '').trim();
+        if (!anotherIdentity || !irp) return;
+        const identity = `${conceptIdentity}\u0000${anotherIdentity}`;
+        if (!anotherIrps.has(identity)) anotherIrps.set(identity, irp);
+      });
+    });
+    entries.forEach(({ slot, variantId }) => {
+      const conceptIdentity = variantId === 'base' ? 'base' : String(slot.label || '').trim() || variantId;
+      (slot.another || []).forEach(another => {
+        const anotherIdentity = String(another.anotherKey || '').trim() || String(another.id || '').trim();
+        const identity = `${conceptIdentity}\u0000${anotherIdentity}`;
+        if (anotherIrps.has(identity)) another.irp = anotherIrps.get(identity);
+      });
+    });
+  }
+
+  function synchronizeAssetAnotherIrp(promptList, variantId, another, irp) {
+    const entries = getAssetConceptSlots(promptList);
+    const sourceEntry = entries.find(entry => entry.variantId === variantId);
+    const conceptIdentity = variantId === 'base'
+      ? 'base'
+      : String(sourceEntry?.slot?.label || '').trim() || variantId;
+    const anotherKey = String(another?.anotherKey || '').trim();
+    const anotherId = String(another?.id || '').trim();
+    entries
+      .filter(entry => (
+        entry.variantId === 'base'
+          ? conceptIdentity === 'base'
+          : String(entry.slot?.label || '').trim() === conceptIdentity
+      ))
+      .forEach(({ slot }) => {
+        (slot.another || []).forEach(item => {
+          if (item.id === anotherId || (anotherKey && item.anotherKey === anotherKey)) {
+            item.irp = String(irp || '').trim();
+          }
+        });
+      });
   }
 
   function normalizePrompt(prompt) {
@@ -197,6 +300,8 @@
       iconImageId: String(prompt.iconImageId || '').trim(),
       iconImageData: sanitizeLocalMediaUrl(prompt.iconImageData, 'image'),
       iconImageName: String(prompt.iconImageName || '').trim(),
+      iconIrp: String(prompt.iconIrp || '').trim(),
+      irp: String(prompt.irp || '').trim(),
       variants: Array.isArray(prompt.variants)
         ? prompt.variants.map(normalizePromptVariant).filter(Boolean)
         : [],
@@ -229,6 +334,8 @@
       iconImageId: prompt.iconImageId || '',
       iconImageData: !prompt.iconImageId && prompt.iconImageData ? prompt.iconImageData : '',
       iconImageName: prompt.iconImageName || '',
+      iconIrp: String(prompt.iconIrp || '').trim(),
+      irp: String(prompt.irp || '').trim(),
       variants: Array.isArray(prompt.variants)
         ? prompt.variants.map(normalizePromptVariant).filter(Boolean)
         : [],

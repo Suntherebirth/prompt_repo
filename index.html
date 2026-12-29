@@ -173,6 +173,10 @@
           <label>이미지 설명</label>
           <textarea id="input-description" placeholder="핵심 분류 항목에만 설명을 입력할 수 있습니다."></textarea>
         </div>
+        <div>
+          <label>IRP (선택)</label>
+          <textarea id="input-irp" rows="3" placeholder="이 컨셉 사진을 다시 만들기 위한 재현 프롬프트"></textarea>
+        </div>
         <label class="hidden-option-row private-feature-control" style="margin-top:0">
           <input id="input-is-private" type="checkbox" />
           <span>프라이빗</span>
@@ -420,9 +424,9 @@
         </div>
       </div>
       <div class="settings-option-card">
-        <div class="settings-option-title">컨셉 및 미디어 관리</div>
-        <div class="settings-option-description">에셋별 컨셉, 사진, GIF/동영상을 검색하고 수정·삭제합니다.</div>
-        <button class="btn btn-secondary" type="button" onclick="openAssetMediaManagerModal()">컨셉 및 미디어 관리 열기</button>
+        <div class="settings-option-title">컨셉, 미디어 및 IRP 관리</div>
+        <div class="settings-option-description">에셋별 아이콘, 컨셉, 어나더, GIF/동영상과 재현용 IRP를 검색하고 확인·수정합니다.</div>
+        <button class="btn btn-secondary" type="button" onclick="openAssetMediaManagerModal()">컨셉, 미디어 및 IRP 관리 열기</button>
       </div>
       <button class="btn btn-secondary" type="button" onclick="moveToPromptWorkspace()">프롬프트 저장소로 이동</button>
     </div>
@@ -449,6 +453,10 @@
           <label>가로 이미지</label>
           <input id="asset-variant-landscape-file" type="file" accept="image/*" />
         </div>
+        <div>
+          <label>IRP (선택)</label>
+          <textarea id="asset-variant-irp" rows="3" placeholder="이 컨셉 사진을 다시 만들기 위한 재현 프롬프트"></textarea>
+        </div>
         <label class="hidden-option-row" style="margin-top:0">
           <input id="asset-variant-is-private" type="checkbox" />
           <span>프라이빗 컨셉</span>
@@ -473,6 +481,10 @@
         <div>
           <label>GIF 또는 동영상</label>
           <input id="asset-media-files" type="file" accept="image/gif,video/*" multiple />
+        </div>
+        <div>
+          <label>IRP (선택)</label>
+          <textarea id="asset-media-irp" rows="3" placeholder="선택한 미디어를 다시 만들기 위한 재현 프롬프트"></textarea>
         </div>
       </div>
     </div>
@@ -507,6 +519,10 @@
           <label>가로 이미지</label>
           <input id="asset-another-landscape-file" type="file" accept="image/*" />
         </div>
+        <div>
+          <label>IRP (선택)</label>
+          <textarea id="asset-another-irp" rows="3" placeholder="이 어나더 사진을 다시 만들기 위한 재현 프롬프트"></textarea>
+        </div>
       </div>
     </div>
     <div class="modal-actions">
@@ -519,7 +535,7 @@
 <div class="modal" id="asset-media-manager-modal" onclick="handleAssetMediaManagerBackdrop(event)">
   <div class="modal-card asset-media-manager-card" role="dialog" aria-modal="true" aria-labelledby="asset-media-manager-title">
     <div class="modal-header">
-      <h2 id="asset-media-manager-title">컨셉 및 미디어 관리</h2>
+      <h2 id="asset-media-manager-title">컨셉, 미디어 및 IRP 관리</h2>
       <button class="btn btn-secondary btn-sm" type="button" onclick="closeAssetMediaManagerModal()">닫기</button>
     </div>
     <div class="asset-media-manager-layout">

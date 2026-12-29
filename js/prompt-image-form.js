@@ -289,9 +289,11 @@
     const saveButton = document.querySelector('#add-prompt-modal .modal-actions .btn-primary');
     const tagsInput = document.getElementById('input-tags');
     const privateInput = document.getElementById('input-is-private');
+    const irpInput = document.getElementById('input-irp');
     if (modalTitle) modalTitle.textContent = '새 프롬프트 추가';
     if (saveButton) saveButton.textContent = '+ 저장';
     if (tagsInput) tagsInput.value = '';
+    if (irpInput) irpInput.value = '';
     if (privateInput) {
       privateInput.checked = false;
       privateInput.disabled = false;
@@ -434,6 +436,7 @@
   function renderPromptDescriptionField() {
     const fieldWrap = document.getElementById('prompt-description-field');
     const descriptionInput = document.getElementById('input-description');
+    const irpInput = document.getElementById('input-irp');
     if (!fieldWrap || !descriptionInput) return;
 
     const mainCategory = document.getElementById('input-main-category')?.value?.trim() || '';
@@ -469,6 +472,7 @@
     if (descriptionInput) {
       descriptionInput.value = prompt.description || '';
     }
+    if (irpInput) irpInput.value = prompt.irp || '';
     if (privateInput) {
       privateInput.checked = !!prompt.isPrivate;
       privateInput.disabled = false;

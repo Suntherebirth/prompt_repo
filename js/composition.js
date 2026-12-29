@@ -8,6 +8,7 @@
     const isPrivateChecked = !!privateInput?.checked;
     const isCore = !!mainCategory && !!subCategory && isSubCategoryCoreEnabled(mainCategory, subCategory);
     const description = isCore ? document.getElementById('input-description').value.trim() : '';
+    const irp = document.getElementById('input-irp')?.value.trim() || '';
     if (!mainCategory) { showToast('대분류를 입력하세요'); return; }
     if (!subCategory) { showToast('중분류를 입력하세요'); return; }
     if (!content) { showToast('프롬프트 내용을 입력하세요'); return; }
@@ -77,12 +78,14 @@
       portraitImageId: nextPortraitImageId,
       portraitImageData: '',
       portraitImageName: buildPromptImageName(mainCategory, subCategory, content),
+      irp,
       variants: previousPrompt?.variants || [],
       media: previousPrompt?.media || [],
       another: previousPrompt?.another || [],
       iconImageId: previousPrompt?.iconImageId || '',
       iconImageData: previousPrompt?.iconImageData || '',
       iconImageName: previousPrompt?.iconImageName || '',
+      iconIrp: previousPrompt?.iconIrp || '',
     };
 
     if (promptFormMode === 'edit' && editingPromptId) {
@@ -95,6 +98,7 @@
     } else {
       prompts.push(nextPrompt);
     }
+    if (isCore) synchronizeAssetConceptIrp(prompts, 'base', irp);
 
     if (isEditMode) {
       const removedImageIds = [];
@@ -111,6 +115,8 @@
     document.getElementById('input-content').value = '';
     document.getElementById('input-tags').value = '';
     document.getElementById('input-description').value = '';
+    const irpInput = document.getElementById('input-irp');
+    if (irpInput) irpInput.value = '';
     clearPendingPromptImage({ all: true });
     resetPromptFormToAdd();
     renderCategorySelectors();
