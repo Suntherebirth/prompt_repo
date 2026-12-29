@@ -37,7 +37,7 @@
     const current = activeEntry?.current || null;
     const gallery = activeEntry?.gallery || (current ? [current] : []);
     const isTransition = !!current?.transition?.fromSrc && !!current?.transition?.toSrc;
-    const isVideo = current?.mimeType?.startsWith('video/');
+    const isVideo = current?.mimeType?.startsWith('video/') ?? false;
     const isOpen = !!(current?.src || isTransition);
 
     modal.classList.toggle('open', isOpen);

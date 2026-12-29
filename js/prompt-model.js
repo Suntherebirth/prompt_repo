@@ -29,6 +29,27 @@
     }
   }
 
+  function getAssetConceptScope(label) {
+    if (!label) return null;
+    for (const prompt of prompts) {
+      const variant = (prompt.variants || []).find(item => item.label === label && Array.isArray(item.allowedAssetIds));
+      if (variant) return variant.allowedAssetIds;
+    }
+    return null;
+  }
+
+  function assetConceptAllowsPrompt(scope, promptId) {
+    return scope === null || scope.includes(String(promptId));
+  }
+
+  function synchronizeAssetConceptScope(label, scope) {
+    for (const prompt of prompts) {
+      for (const variant of prompt.variants || []) {
+        if (variant.label === label) variant.allowedAssetIds = scope;
+      }
+    }
+  }
+
   function normalizePromptVariant(variant) {
     if (!variant || typeof variant !== 'object') return null;
     const id = String(variant.id || '').trim();
@@ -39,6 +60,9 @@
       label,
       isPrivate: !!variant.isPrivate,
       orientationLimit: normalizeAssetConceptOrientation(variant.orientationLimit),
+      allowedAssetIds: Array.isArray(variant.allowedAssetIds)
+        ? uniqueInOrder(variant.allowedAssetIds.filter(id => typeof id === 'string' || typeof id === 'number').map(id => String(id).trim()).filter(Boolean))
+        : null,
       imageId: String(variant.imageId || '').trim(),
       imageData: sanitizeLocalMediaUrl(variant.imageData, 'image'),
       imageName: String(variant.imageName || '').trim(),

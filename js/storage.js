@@ -145,6 +145,7 @@
       assetGridColumns,
       assetImageOrientation,
       showMissingAssetVersions,
+      includeRestrictedAssetConcepts,
       isAssetMediaMuted,
       assetMediaPlaybackMode,
     };
@@ -185,6 +186,7 @@
     setAssetGridColumns(storedSettings?.assetGridColumns ?? 5);
     setAssetImageOrientation(storedSettings?.assetImageOrientation ?? 'portrait');
     setShowMissingAssetVersions(storedSettings?.showMissingAssetVersions ?? false);
+    setIncludeRestrictedAssetConcepts(storedSettings?.includeRestrictedAssetConcepts);
     setAssetMediaMuted(storedSettings?.isAssetMediaMuted ?? false);
     setAssetMediaPlaybackMode(storedSettings?.assetMediaPlaybackMode ?? (
       storedSettings?.isAssetMediaLoopEnabled ? 'repeat' : 'single'

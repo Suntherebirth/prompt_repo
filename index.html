@@ -399,36 +399,63 @@
       </div>
     </div>
     <div class="settings-drawer-body asset-settings-view" id="asset-settings-view">
-      <div class="settings-option-card">
-        <div class="settings-option-title">그리드 열 수</div>
-        <div class="settings-option-description">에셋 관리 화면에 한 줄로 표시할 카드 수를 선택합니다.</div>
-        <div class="settings-level-row asset-grid-column-controls" role="group" aria-label="에셋 그리드 열 수">
-          <button class="settings-level-btn" type="button" data-asset-grid-columns="2" onclick="setAssetGridColumns(2)">2열</button>
-          <button class="settings-level-btn" type="button" data-asset-grid-columns="3" onclick="setAssetGridColumns(3)">3열</button>
-          <button class="settings-level-btn" type="button" data-asset-grid-columns="4" onclick="setAssetGridColumns(4)">4열</button>
-          <button class="settings-level-btn" type="button" data-asset-grid-columns="5" onclick="setAssetGridColumns(5)">5열</button>
-          <button class="settings-level-btn" type="button" data-asset-grid-columns="6" onclick="setAssetGridColumns(6)">6열</button>
+      <button class="asset-settings-manage" type="button" aria-labelledby="asset-settings-manage-title" aria-describedby="asset-settings-manage-description" onclick="openAssetMediaManagerModal()">
+        <span class="asset-settings-copy">
+          <strong id="asset-settings-manage-title">컨셉, 미디어 및 IRP 관리</strong>
+          <span id="asset-settings-manage-description">아이콘·컨셉·어나더 사진과 미디어, IRP를 편집합니다.</span>
+        </span>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
+      </button>
+      <section class="asset-settings-group" aria-labelledby="asset-settings-display-title">
+        <h3 id="asset-settings-display-title">화면 보기</h3>
+        <div class="asset-settings-row">
+          <div class="asset-settings-copy">
+            <strong id="asset-settings-grid-title">한 줄에 표시할 카드 수</strong>
+          </div>
+          <div class="asset-settings-choices" role="group" aria-labelledby="asset-settings-grid-title">
+            <button class="settings-level-btn" type="button" data-asset-grid-columns="2" onclick="setAssetGridColumns(2)">2열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-columns="3" onclick="setAssetGridColumns(3)">3열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-columns="4" onclick="setAssetGridColumns(4)">4열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-columns="5" onclick="setAssetGridColumns(5)">5열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-columns="6" onclick="setAssetGridColumns(6)">6열</button>
+          </div>
         </div>
-      </div>
-      <div class="settings-option-card">
-        <div class="settings-option-title">없는 컨셉 표시</div>
-        <div class="settings-option-description">현재 선택한 컨셉 이미지가 없는 에셋도 빈 카드로 표시합니다.</div>
-        <button id="asset-missing-variant-toggle-btn" class="tap-compose-toggle-btn" type="button" aria-pressed="false" onclick="toggleAssetMissingVersions()">없는 컨셉 표시 꺼짐</button>
-      </div>
-      <div class="settings-option-card">
-        <div class="settings-option-title">미디어 재생</div>
-        <div class="settings-option-description">사진별 영상의 소리와 기본/반복/순차 재생 동작을 설정합니다.</div>
-        <div class="settings-level-row">
-          <button id="asset-media-muted-toggle-btn" class="tap-compose-toggle-btn" type="button" aria-pressed="false" onclick="toggleAssetMediaMuted()">미디어 소리 켜짐</button>
-          <button id="asset-media-loop-toggle-btn" class="tap-compose-toggle-btn" type="button" onclick="cycleAssetMediaPlaybackMode()">기본 재생</button>
+        <button class="asset-settings-row asset-settings-switch-row" id="asset-missing-variant-toggle-btn" type="button" role="switch" aria-checked="false" aria-labelledby="asset-settings-missing-title" aria-describedby="asset-settings-missing-description" onclick="toggleAssetMissingVersions()">
+          <span class="asset-settings-copy">
+            <strong id="asset-settings-missing-title">없는 컨셉도 표시</strong>
+            <span id="asset-settings-missing-description">사진이 없는 에셋도 빈 카드로 표시합니다.</span>
+          </span>
+          <span class="asset-settings-switch" aria-hidden="true"></span>
+        </button>
+      </section>
+      <section class="asset-settings-group" aria-labelledby="asset-settings-concept-title">
+        <h3 id="asset-settings-concept-title">상단 컨셉 토글</h3>
+        <button class="asset-settings-row asset-settings-switch-row" id="asset-restricted-concepts-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="asset-settings-restricted-title" aria-describedby="asset-settings-restricted-description" onclick="setIncludeRestrictedAssetConcepts(!includeRestrictedAssetConcepts)">
+          <span class="asset-settings-copy">
+            <strong id="asset-settings-restricted-title">제한 컨셉 포함</strong>
+            <span id="asset-settings-restricted-description">꺼 두면 공용 컨셉만 순환합니다.</span>
+          </span>
+          <span class="asset-settings-switch" aria-hidden="true"></span>
+        </button>
+      </section>
+      <section class="asset-settings-group" aria-labelledby="asset-settings-playback-title">
+        <h3 id="asset-settings-playback-title">미디어 재생</h3>
+        <button class="asset-settings-row asset-settings-switch-row" id="asset-media-muted-toggle-btn" type="button" role="switch" aria-checked="false" onclick="toggleAssetMediaMuted()">
+          <span class="asset-settings-copy"><strong>음소거</strong></span>
+          <span class="asset-settings-switch" aria-hidden="true"></span>
+        </button>
+        <div class="asset-settings-row">
+          <div class="asset-settings-copy">
+            <strong id="asset-settings-playback-mode-title">재생 방식</strong>
+          </div>
+          <div class="asset-settings-choices" role="group" aria-labelledby="asset-settings-playback-mode-title">
+            <button class="settings-level-btn" type="button" data-asset-playback-mode="single" onclick="setAssetMediaPlaybackMode('single', { notify: true })">기본</button>
+            <button class="settings-level-btn" type="button" data-asset-playback-mode="repeat" onclick="setAssetMediaPlaybackMode('repeat', { notify: true })">반복</button>
+            <button class="settings-level-btn" type="button" data-asset-playback-mode="sequence" onclick="setAssetMediaPlaybackMode('sequence', { notify: true })">순차 반복</button>
+          </div>
         </div>
-      </div>
-      <div class="settings-option-card">
-        <div class="settings-option-title">컨셉, 미디어 및 IRP 관리</div>
-        <div class="settings-option-description">에셋별 아이콘, 컨셉, 어나더, GIF/동영상과 재현용 IRP를 검색하고 확인·수정합니다.</div>
-        <button class="btn btn-secondary" type="button" onclick="openAssetMediaManagerModal()">컨셉, 미디어 및 IRP 관리 열기</button>
-      </div>
-      <button class="btn btn-secondary" type="button" onclick="moveToPromptWorkspace()">프롬프트 저장소로 이동</button>
+      </section>
+      <button class="asset-settings-back" type="button" onclick="moveToPromptWorkspace()">프롬프트 저장소로 이동</button>
     </div>
   </div>
 </div>
@@ -444,6 +471,14 @@
         <div>
           <label>컨셉 이름</label>
           <input id="asset-variant-name" type="text" placeholder="예: 활기찬 모습, 슬픈 모습" />
+        </div>
+        <div>
+          <label for="asset-variant-scope">적용 대상 (같은 이름의 컨셉에 공통 적용)</label>
+          <select id="asset-variant-scope">
+            <option value="all">모든 에셋</option>
+            <option value="restricted">선택한 에셋만</option>
+          </select>
+          <div id="asset-variant-allowed-assets" class="asset-variant-allowed-assets" role="group" aria-label="적용할 에셋" hidden></div>
         </div>
         <div>
           <label for="asset-variant-orientation">지원 방향 (같은 이름의 컨셉에 공통 적용)</label>

@@ -112,6 +112,7 @@
   let selectedAssetManagerPromptId = null;
   let selectedAssetManagerVariantId = 'base';
   let showMissingAssetVersions = false;
+  let includeRestrictedAssetConcepts = false;
   let isAssetMediaMuted = false;
   let assetMediaPlaybackMode = 'single';
   let activeAssetMediaSequenceIndex = -1;

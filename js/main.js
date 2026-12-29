@@ -359,6 +359,8 @@
   comboMainCategoryInput.addEventListener('change', handleComposedMainCategoryChange);
   comboSubCategoryInput.addEventListener('change', handleComposedSubCategoryChange);
   document.getElementById('asset-variant-name').addEventListener('input', syncAssetVariantOrientation);
+  document.getElementById('asset-variant-name').addEventListener('input', syncAssetVariantScope);
+  document.getElementById('asset-variant-scope').addEventListener('change', updateAssetVariantScopeVisibility);
   document.getElementById('asset-variant-orientation').addEventListener('change', updateAssetVariantImageFields);
 
   // ── Init ──

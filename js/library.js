@@ -212,7 +212,7 @@
     if (!prompt) return [];
     const items = variantId === 'base'
       ? (Array.isArray(prompt.another) ? prompt.another : [])
-      : ((prompt.variants || []).find(item => item.id === variantId)?.another || []);
+      : (findAssetVariantForPrompt(prompt, variantId)?.another || []);
     return items.filter(item => promptHasOrientationImage(item, assetImageOrientation));
   }
 
@@ -425,8 +425,8 @@
       workspaceVariantToggle.textContent = activeAssetVariantId === 'base'
         ? '프로필'
         : (getAssetVariantOptions().find(option => option.id === activeAssetVariantId)?.label || '컨셉');
-      const options = getVisibleAssetVariantOptions();
-      const activeIndex = Math.max(0, options.findIndex(option => option.id === activeAssetVariantId));
+      const options = getAssetVariantCycleOptions();
+      const activeIndex = findActiveAssetVariantOption(options);
       const next = options[(activeIndex + 1) % options.length];
       workspaceVariantToggle.title = `다음 컨셉: ${next.label}`;
     }
@@ -461,12 +461,7 @@
   }
 
   function getAssetVariantOrientation(variantId) {
-    if (variantId === 'base') return null;
-    for (const prompt of prompts) {
-      const variant = (prompt.variants || []).find(item => item.id === variantId);
-      if (variant) return getAssetConceptOrientation(variant.label);
-    }
-    return null;
+    return getAssetConceptOrientation(getAssetVariantLabel(variantId));
   }
 
   function getAssetConceptOrientationLabel(orientation) {
@@ -482,11 +477,50 @@
     return getAssetVariantOptions().filter(variant => variant.id === 'base' || assetConceptSupportsOrientation(variant.label));
   }
 
+  function getAssetVariantLabel(variantId) {
+    if (variantId === 'base') return null;
+    for (const prompt of prompts) {
+      const variant = (prompt.variants || []).find(item => item.id === variantId);
+      if (variant) return variant.label;
+    }
+    return null;
+  }
+
+  function getAssetVariantScope(variantId) {
+    return getAssetConceptScope(getAssetVariantLabel(variantId));
+  }
+
+  function findAssetVariantForPrompt(prompt, variantId) {
+    const variants = (prompt?.variants || []).filter(item => !item.isPrivate || !isPrivateStealthModeEnabled());
+    const exact = variants.find(item => item.id === variantId);
+    if (exact || variantId === 'base') return exact;
+    const label = getAssetVariantLabel(variantId);
+    return getAssetConceptScope(label) === null ? undefined : variants.find(item => item.label === label);
+  }
+
+  function getAssetVariantCycleOptions() {
+    const seen = new Set();
+    return getVisibleAssetVariantOptions().filter(variant => {
+      const scope = variant.id === 'base' ? null : getAssetConceptScope(variant.label);
+      if (scope === null) return true;
+      if (!includeRestrictedAssetConcepts || !scope.length || seen.has(variant.label)) return false;
+      if (activeAssetPromptId && !assetConceptAllowsPrompt(scope, activeAssetPromptId)) return false;
+      seen.add(variant.label);
+      return true;
+    });
+  }
+
+  function findActiveAssetVariantOption(options) {
+    const index = options.findIndex(option => option.id === activeAssetVariantId);
+    if (index !== -1 || getAssetVariantScope(activeAssetVariantId) === null) return index;
+    const label = getAssetVariantLabel(activeAssetVariantId);
+    return options.findIndex(option => option.id !== 'base' && option.label === label);
+  }
+
   function getAssetPromptVariant(prompt) {
     if (!prompt || activeAssetVariantId === 'base') return prompt;
-    const variant = (Array.isArray(prompt.variants) ? prompt.variants : [])
-      .find(item => item.id === activeAssetVariantId);
-    if (!variant || (variant.isPrivate && isPrivateStealthModeEnabled())) {
+    const variant = findAssetVariantForPrompt(prompt, activeAssetVariantId);
+    if (!variant) {
       return {
         id: prompt.id,
         label: activeAssetVariantId,
@@ -500,10 +534,10 @@
 
   function cycleAssetVariant() {
     if (leftPanelTab !== 'asset') return;
-    const options = getVisibleAssetVariantOptions();
-    if (options.length <= 1) return;
-    const activeIndex = Math.max(0, options.findIndex(option => option.id === activeAssetVariantId));
-    setAssetVariant(options[(activeIndex + 1) % options.length].id);
+    const options = getAssetVariantCycleOptions();
+    const activeIndex = findActiveAssetVariantOption(options);
+    const next = options[(activeIndex + 1) % options.length];
+    if (next.id !== activeAssetVariantId) setAssetVariant(next.id);
   }
 
   function cycleGlobalAssetAnother() {
@@ -551,7 +585,13 @@
 
   function setAssetVariant(variantId) {
     const previousVariantId = activeAssetVariantId;
-    const nextVariantId = String(variantId || 'base');
+    const requestedId = String(variantId || 'base');
+    const prompt = activeAssetPromptId ? prompts.find(item => String(item.id) === activeAssetPromptId) : null;
+    const nextVariantId = findAssetVariantForPrompt(prompt, requestedId)?.id || requestedId;
+    if (activeAssetPromptId && !assetConceptAllowsPrompt(getAssetVariantScope(nextVariantId), activeAssetPromptId)) {
+      showToast('이 에셋에는 적용되지 않는 컨셉입니다');
+      return;
+    }
     const orientationLimit = getAssetVariantOrientation(nextVariantId);
     if (orientationLimit && orientationLimit !== assetImageOrientation) {
       showToast(`${getAssetConceptOrientationLabel(orientationLimit)} 컨셉입니다`);
@@ -622,6 +662,52 @@
     }
   }
 
+  function bindAssetDetailImageZoom(imageCard) {
+    if (!imageCard || imageCard.dataset.zoomBound === '1') return;
+    imageCard.dataset.zoomBound = '1';
+    const zoom = { scale: 1, x: 0, y: 0 };
+
+    imageCard.addEventListener('wheel', event => {
+      const image = imageCard.querySelector(':scope > img:not(.asset-management-live-media)');
+      if (!image || event.deltaY === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+
+      const rect = imageCard.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const previousScale = zoom.scale;
+      const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+      const nextScale = Math.min(3, Math.max(1, previousScale * Math.exp(-delta * 0.0015)));
+      if (Math.abs(nextScale - previousScale) < 0.001) return;
+
+      const pointerX = event.clientX - rect.left - rect.width / 2;
+      const pointerY = event.clientY - rect.top - rect.height / 2;
+      const imagePointX = (pointerX - zoom.x) / previousScale;
+      const imagePointY = (pointerY - zoom.y) / previousScale;
+      zoom.x = pointerX - imagePointX * nextScale;
+      zoom.y = pointerY - imagePointY * nextScale;
+
+      const maxX = rect.width * (nextScale - 1) / 2;
+      const maxY = rect.height * (nextScale - 1) / 2;
+      zoom.x = Math.min(maxX, Math.max(-maxX, zoom.x));
+      zoom.y = Math.min(maxY, Math.max(-maxY, zoom.y));
+      zoom.scale = nextScale;
+
+      if (zoom.scale <= 1.001) {
+        zoom.scale = 1;
+        zoom.x = 0;
+        zoom.y = 0;
+      }
+      imageCard.style.setProperty('--asset-detail-zoom', zoom.scale.toFixed(4));
+      imageCard.style.setProperty('--asset-detail-pan-x', `${zoom.x.toFixed(2)}px`);
+      imageCard.style.setProperty('--asset-detail-pan-y', `${zoom.y.toFixed(2)}px`);
+      imageCard.classList.toggle('is-zoomed', zoom.scale > 1);
+      imageCard.setAttribute('aria-label', zoom.scale > 1
+        ? `에셋 이미지 ${Math.round(zoom.scale * 100)}% 확대. 휠을 아래로 돌려 축소`
+        : '에셋 이미지. 휠로 확대 또는 축소');
+    }, { passive: false });
+  }
+
   function renderAssetManagement() {
     const view = document.getElementById('asset-management-view');
     if (!view || leftPanelTab !== 'asset') return;
@@ -631,6 +717,7 @@
       : null;
 
     if (activePrompt) {
+      const detailVariantId = findAssetVariantForPrompt(activePrompt, activeAssetVariantId)?.id || activeAssetVariantId;
       const activeVariant = getAssetPromptVariant(activePrompt);
       const activeImageItem = getActiveAssetImageItem(activePrompt);
       const hasStoredImage = promptHasOrientationImage(activeImageItem, assetImageOrientation)
@@ -654,15 +741,24 @@
       const variationOptions = showMissingAssetVersions
         ? getVisibleAssetVariantOptions().filter(variant => !hiddenPrivateVariantIds.has(variant.id))
         : promptVariations.filter(variant => variant.id === 'base' || assetConceptSupportsOrientation(variant.label));
-      const variations = variationOptions.map(variant => {
+      const seenRestricted = new Set();
+      const variations = variationOptions.filter(variant => {
+        const scope = variant.id === 'base' ? null : getAssetConceptScope(variant.label);
+        if (scope === null) return true;
+        if (!assetConceptAllowsPrompt(scope, activePrompt.id) || seenRestricted.has(variant.label)) return false;
+        seenRestricted.add(variant.label);
+        return true;
+      }).map(variant => {
           const item = variant.id === 'base'
             ? activePrompt
-            : (Array.isArray(activePrompt.variants) ? activePrompt.variants.find(entry => entry.id === variant.id) : null);
-          const displayItem = variant.id === activeAssetVariantId && activeAssetAnotherId
+            : findAssetVariantForPrompt(activePrompt, variant.id);
+          const resolvedId = variant.id !== 'base' && item ? item.id : variant.id;
+          const displayItem = resolvedId === detailVariantId && activeAssetAnotherId
             ? ((item?.another || []).find(another => another.id === activeAssetAnotherId) || item)
             : item;
           return {
             ...variant,
+            id: resolvedId,
             orientation: assetImageOrientation,
             source: displayItem,
             hasImage: !!displayItem
@@ -696,13 +792,13 @@
                 <div class="asset-management-detail-variations-title">다른 컨셉</div>
                 <div class="asset-management-detail-variation-actions">
                   <button class="asset-management-detail-add" type="button" data-asset-action="add-variant" data-prompt-id="${esc(activePrompt.id)}">+ 컨셉</button>
-                  <button class="asset-management-detail-add" type="button" data-asset-action="add-media" data-prompt-id="${esc(activePrompt.id)}" data-variant-id="${esc(activeAssetVariantId)}" data-another-id="${esc(activeAssetAnotherId)}">+ 미디어</button>
+                  <button class="asset-management-detail-add" type="button" data-asset-action="add-media" data-prompt-id="${esc(activePrompt.id)}" data-variant-id="${esc(detailVariantId)}" data-another-id="${esc(activeAssetAnotherId)}">+ 미디어</button>
                   <button class="asset-management-detail-back" type="button" aria-label="에셋 목록으로 돌아가기">목록</button>
                 </div>
               </div>
               <div class="asset-management-variation-grid">
                 ${variations.map(variation => `
-                  <button class="asset-management-variation-card${activeAssetVariantId === variation.id ? ' active' : ''}" type="button" data-variant-id="${esc(variation.id)}" data-orientation="${assetImageOrientation}" ${variation.hasImage ? '' : 'data-missing-concept="1"'}>
+                  <button class="asset-management-variation-card${detailVariantId === variation.id ? ' active' : ''}" type="button" data-variant-id="${esc(variation.id)}" data-orientation="${assetImageOrientation}" ${variation.hasImage ? '' : 'data-missing-concept="1"'}>
                     ${variation.src
                       ? `<img src="${esc(variation.src)}" alt="${esc(variation.label)}" />`
                       : `<span class="empty-state image-empty">${variation.hasImage
@@ -771,6 +867,7 @@
       view.querySelector('.asset-management-detail-image')?.addEventListener('click', event => {
         playRandomAssetPromptMedia(activePrompt, event.currentTarget);
       });
+      bindAssetDetailImageZoom(view.querySelector('.asset-management-detail-image'));
       view.querySelector('.asset-another-confirm-overlay')?.addEventListener('click', event => {
         event.stopPropagation();
       });
@@ -788,6 +885,7 @@
           isAssetAnotherEntryStage1Armed = false;
           openAssetAnotherConfirmation(activePrompt);
         }
+
       });
       view.querySelectorAll('.asset-management-variation-card').forEach(card => {
         card.addEventListener('click', event => {
@@ -887,11 +985,13 @@
     }
 
     const pendingLoads = [];
+    const scope = getAssetVariantScope(activeAssetVariantId);
     const corePrompts = sortPromptsForTagGrid(coreSelections.flatMap(({ mainCategory, subCategory }) => (
       getSortedPromptsForSubCategory(mainCategory, subCategory)
     ))).filter(prompt => (
       !activeAssetTagFilter || normalizePromptTags(prompt.tags).includes(activeAssetTagFilter)
     )).filter(prompt => {
+      if (!assetConceptAllowsPrompt(scope, prompt.id)) return false;
       if (showMissingAssetVersions) return true;
       const activeVariant = getAssetPromptVariant(prompt);
       const another = activeAssetAnotherId
@@ -899,7 +999,7 @@
         : null;
       const photo = another || activeVariant;
       const hasVariant = activeAssetVariantId === 'base'
-        || (Array.isArray(prompt.variants) && prompt.variants.some(variant => variant.id === activeAssetVariantId));
+        || !!findAssetVariantForPrompt(prompt, activeAssetVariantId);
       if (!hasVariant) return false;
       return promptHasOrientationImage(photo, assetImageOrientation);
     });
@@ -994,6 +1094,17 @@
 
   function openAssetPromptDetail(promptId, sourceRect = null) {
     const nextPromptId = String(promptId || '');
+    if (!assetConceptAllowsPrompt(getAssetVariantScope(activeAssetVariantId), nextPromptId)) {
+      activeAssetVariantId = 'base';
+      resetAssetAnotherState();
+    } else {
+      const prompt = prompts.find(item => String(item.id) === nextPromptId);
+      const variant = findAssetVariantForPrompt(prompt, activeAssetVariantId);
+      if (variant && variant.id !== activeAssetVariantId) {
+        activeAssetVariantId = variant.id;
+        resetAssetAnotherState();
+      }
+    }
     activeAssetPromptId = nextPromptId;
     if (sourceRect) {
       const next = getAssetDetailTargetRect();
@@ -1008,6 +1119,7 @@
       }
     }
     renderAssetManagement();
+    renderLibraryHeader();
   }
 
   function getAssetDetailTargetRect() {
@@ -1061,6 +1173,35 @@
     updateAssetVariantImageFields();
   }
 
+  function getAssetVariantEditorScope(label) {
+    const sourceLabel = getAssetVariantLabel(editingAssetVariantId);
+    const exists = prompts.some(prompt => (prompt.variants || []).some(variant => variant.label === label));
+    return getAssetConceptScope(exists ? label : sourceLabel);
+  }
+
+  function updateAssetVariantScopeVisibility() {
+    const select = document.getElementById('asset-variant-scope');
+    document.getElementById('asset-variant-allowed-assets').hidden = select.value !== 'restricted';
+  }
+
+  function syncAssetVariantScope() {
+    const label = document.getElementById('asset-variant-name').value.trim();
+    const select = document.getElementById('asset-variant-scope');
+    if (select.dataset.conceptLabel === label) return;
+    select.dataset.conceptLabel = label;
+    const scope = getAssetVariantEditorScope(label);
+    select.value = scope === null ? 'all' : 'restricted';
+    const selectedIds = new Set(scope ?? [String(editingAssetVariantPromptId)]);
+    const assets = sortPromptsForTagGrid(getVisibleCoreAssetPrompts());
+    document.getElementById('asset-variant-allowed-assets').innerHTML = assets.map(asset => `
+      <label class="hidden-option-row">
+        <input type="checkbox" value="${esc(String(asset.id))}"${selectedIds.has(String(asset.id)) ? ' checked' : ''} />
+        <span>${esc(asset.content || '이름 없는 에셋')}</span>
+      </label>
+    `).join('');
+    updateAssetVariantScopeVisibility();
+  }
+
   function openAssetVariantModal(promptId, variantId = null) {
     const prompt = prompts.find(item => String(item.id) === String(promptId));
     if (!prompt || !isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)) return;
@@ -1072,6 +1213,8 @@
     document.getElementById('asset-variant-name').value = variant?.label || '';
     delete document.getElementById('asset-variant-orientation').dataset.conceptLabel;
     syncAssetVariantOrientation();
+    delete document.getElementById('asset-variant-scope').dataset.conceptLabel;
+    syncAssetVariantScope();
     document.getElementById('asset-variant-portrait-file').value = '';
     document.getElementById('asset-variant-landscape-file').value = '';
     document.getElementById('asset-variant-is-private').checked = !!variant?.isPrivate;
@@ -1557,6 +1700,7 @@
   function renderAssetManagerConceptPanel(prompt, concept) {
     const { id, label, item, isBase } = concept;
     const orientationLimit = isBase ? null : getAssetConceptOrientation(label);
+    const scope = isBase ? null : getAssetConceptScope(label);
     const media = Array.isArray(item.media) ? item.media : [];
     const anothers = Array.isArray(item.another) ? item.another : [];
     return `
@@ -1566,7 +1710,7 @@
           <div class="asset-manager-concept-head-body">
             <div class="asset-manager-concept-title">
               <div>
-                <span class="asset-manager-eyebrow">선택한 컨셉 · ${getAssetConceptOrientationLabel(orientationLimit)}</span>
+                <span class="asset-manager-eyebrow">${scope === null ? '공용 컨셉' : '제한 컨셉'} · ${getAssetConceptOrientationLabel(orientationLimit)}</span>
                 <h4>${esc(label)}</h4>
               </div>
               ${isBase ? '' : `
@@ -1905,17 +2049,22 @@
   function openAssetVariantUploadModal(promptId, variantId) {
     const prompt = prompts.find(item => String(item.id) === String(promptId));
     if (!prompt) return;
-    const variant = (prompt.variants || []).find(item => item.id === variantId);
+    const known = getAssetVariantOptions().find(item => item.id === variantId);
+    if (known && !assetConceptAllowsPrompt(getAssetVariantScope(variantId), prompt.id)) {
+      showToast('이 에셋에는 적용되지 않는 컨셉입니다');
+      return;
+    }
+    const variant = findAssetVariantForPrompt(prompt, variantId);
     if (variant) {
-      openAssetVariantModal(promptId, variantId);
+      openAssetVariantModal(promptId, variant.id);
       return;
     }
     openAssetVariantModal(promptId);
-    const known = getAssetVariantOptions().find(item => item.id === variantId);
     const nameInput = document.getElementById('asset-variant-name');
     if (known && nameInput) {
       nameInput.value = known.label;
       syncAssetVariantOrientation();
+      syncAssetVariantScope();
     }
   }
 
@@ -2002,6 +2151,19 @@
       showToast('이미 있는 컨셉 이름입니다');
       return;
     }
+    let scope = null;
+    if (document.getElementById('asset-variant-scope').value === 'restricted') {
+      const checkboxes = [...document.querySelectorAll('#asset-variant-allowed-assets input')];
+      const visibleIds = new Set(checkboxes.map(input => input.value));
+      scope = [
+        ...(getAssetVariantEditorScope(label) || []).filter(id => !visibleIds.has(id)),
+        ...checkboxes.filter(input => input.checked).map(input => input.value),
+      ];
+      if (!scope.length) {
+        showToast('적용할 에셋을 하나 이상 선택하세요');
+        return;
+      }
+    }
 
     try {
       const [portraitImageId, imageId] = await Promise.all([
@@ -2017,6 +2179,7 @@
         label,
         isPrivate,
         orientationLimit,
+        allowedAssetIds: scope,
         imageId: imageId || previousVariant?.imageId || '',
         imageData: imageId ? '' : previousVariant?.imageData || '',
         imageName: imageId ? `${prompt.content} - ${label} - 가로` : previousVariant?.imageName || '',
@@ -2033,6 +2196,7 @@
       const updated = { ...prompt, variants: nextVariants };
       prompts = prompts.map(item => String(item.id) === String(prompt.id) ? updated : item);
       synchronizeAssetConceptOrientation(label, orientationLimit);
+      synchronizeAssetConceptScope(label, scope);
       synchronizeAssetConceptIrp(prompts, variant.id, irp);
       save();
       const replacedImageIds = [
@@ -2040,7 +2204,10 @@
         previousVariant?.portraitImageId && previousVariant.portraitImageId !== variant.portraitImageId ? previousVariant.portraitImageId : '',
       ].filter(Boolean);
       for (const imageId of replacedImageIds) await deleteImageIfOrphaned(imageId);
-      if (activeAssetVariantId !== variant.id && (!orientationLimit || orientationLimit === assetImageOrientation)) {
+      const canSelect = scope === null || (activeAssetPromptId
+        ? assetConceptAllowsPrompt(scope, activeAssetPromptId)
+        : includeRestrictedAssetConcepts);
+      if (canSelect && activeAssetVariantId !== variant.id && (!orientationLimit || orientationLimit === assetImageOrientation)) {
         activeAssetVariantId = variant.id;
         resetAssetAnotherState();
       }
@@ -2058,6 +2225,7 @@
     resetAssetAnotherState();
     activeAssetPromptId = null;
     renderAssetManagement();
+    renderLibraryHeader();
   }
 
   async function playRandomAssetPromptMedia(prompt, container) {
@@ -3564,7 +3732,8 @@
   function render() {
     applyPrivateStealthModeSanitization();
     const orientationLimit = getAssetVariantOrientation(activeAssetVariantId);
-    if (orientationLimit && orientationLimit !== assetImageOrientation) {
+    if ((orientationLimit && orientationLimit !== assetImageOrientation)
+      || (activeAssetPromptId && !assetConceptAllowsPrompt(getAssetVariantScope(activeAssetVariantId), activeAssetPromptId))) {
       activeAssetVariantId = 'base';
       resetAssetAnotherState();
     }

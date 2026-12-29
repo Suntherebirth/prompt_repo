@@ -61,6 +61,7 @@
     if (title) title.textContent = isAssetSettings ? '에셋 관리 설정' : '설정';
     if (workspaceView) workspaceView.hidden = isAssetSettings;
     if (assetView) assetView.hidden = !isAssetSettings;
+    drawer.classList.toggle('is-asset-settings', isAssetSettings);
     drawer.classList.toggle('open', isSettingsDrawerOpen);
     trigger.classList.toggle('active', isSettingsDrawerOpen);
     trigger.setAttribute('aria-expanded', isSettingsDrawerOpen ? 'true' : 'false');
@@ -405,17 +406,9 @@
     });
   }
 
-  function renderAssetMissingVersionsToggle() {
-    const button = document.getElementById('asset-missing-variant-toggle-btn');
-    if (!button) return;
-    button.classList.toggle('active', showMissingAssetVersions);
-    button.setAttribute('aria-pressed', showMissingAssetVersions ? 'true' : 'false');
-    button.textContent = showMissingAssetVersions ? '없는 컨셉 표시 켜짐' : '없는 컨셉 표시 꺼짐';
-  }
-
   function setShowMissingAssetVersions(enabled, options = {}) {
     showMissingAssetVersions = enabled === true || enabled === '1' || enabled === 1;
-    renderAssetMissingVersionsToggle();
+    document.getElementById('asset-missing-variant-toggle-btn')?.setAttribute('aria-checked', String(showMissingAssetVersions));
     saveSettings();
     renderAssetManagement();
     if (options.notify) {
@@ -427,22 +420,20 @@
     setShowMissingAssetVersions(!showMissingAssetVersions, { notify: true });
   }
 
+  function setIncludeRestrictedAssetConcepts(enabled) {
+    includeRestrictedAssetConcepts = enabled === true;
+    document.getElementById('asset-restricted-concepts-toggle')?.setAttribute('aria-checked', String(includeRestrictedAssetConcepts));
+    saveSettings();
+    renderLibraryHeader();
+  }
+
   function renderAssetMediaPlaybackSettings() {
-    const mutedButton = document.getElementById('asset-media-muted-toggle-btn');
-    if (mutedButton) {
-      mutedButton.classList.toggle('active', isAssetMediaMuted);
-      mutedButton.setAttribute('aria-pressed', isAssetMediaMuted ? 'true' : 'false');
-      mutedButton.textContent = isAssetMediaMuted ? '미디어 음소거 켜짐' : '미디어 소리 켜짐';
-    }
-    const loopButton = document.getElementById('asset-media-loop-toggle-btn');
-    if (loopButton) {
-      loopButton.classList.toggle('active', assetMediaPlaybackMode !== 'single');
-      loopButton.textContent = assetMediaPlaybackMode === 'sequence'
-        ? '순차 재생'
-        : assetMediaPlaybackMode === 'repeat'
-          ? '반복 재생'
-          : '기본 재생';
-    }
+    document.getElementById('asset-media-muted-toggle-btn')?.setAttribute('aria-checked', String(isAssetMediaMuted));
+    document.querySelectorAll('[data-asset-playback-mode]').forEach(button => {
+      const isActive = button.dataset.assetPlaybackMode === assetMediaPlaybackMode;
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-pressed', String(isActive));
+    });
   }
 
   function setAssetMediaMuted(enabled, options = {}) {
@@ -465,10 +456,13 @@
   }
 
   function setAssetMediaPlaybackMode(mode, options = {}) {
-    assetMediaPlaybackMode = normalizeAssetMediaPlaybackMode(mode);
-    activeAssetMediaSequenceIndex = -1;
-    if (activeAssetMediaElement instanceof HTMLVideoElement) {
-      activeAssetMediaElement.loop = assetMediaPlaybackMode === 'repeat';
+    const nextMode = normalizeAssetMediaPlaybackMode(mode);
+    if (assetMediaPlaybackMode !== nextMode) {
+      assetMediaPlaybackMode = nextMode;
+      activeAssetMediaSequenceIndex = -1;
+      if (activeAssetMediaElement instanceof HTMLVideoElement) {
+        activeAssetMediaElement.loop = assetMediaPlaybackMode === 'repeat';
+      }
     }
     renderAssetMediaPlaybackSettings();
     saveSettings();
@@ -479,15 +473,6 @@
           ? '현재 미디어를 반복 재생합니다'
           : '기본 재생으로 표시합니다');
     }
-  }
-
-  function cycleAssetMediaPlaybackMode() {
-    const nextMode = assetMediaPlaybackMode === 'single'
-      ? 'repeat'
-      : assetMediaPlaybackMode === 'repeat'
-        ? 'sequence'
-        : 'single';
-    setAssetMediaPlaybackMode(nextMode, { notify: true });
   }
 
   function setAssetGridColumns(columns, options = {}) {
