@@ -76,9 +76,20 @@
     ]);
   }
 
-  function getGlobalAnotherDefinitions(promptList) {
+  function getAssetConceptSlots(promptList) {
+    return (Array.isArray(promptList) ? promptList : []).flatMap(prompt => [
+      { slot: prompt, variantId: 'base' },
+      ...(Array.isArray(prompt?.variants)
+        ? prompt.variants.map(variant => ({ slot: variant, variantId: variant.id }))
+        : []),
+    ]);
+  }
+
+  function getGlobalAnotherDefinitions(promptList, variantId = null) {
     const definitions = new Map();
-    getAssetPhotoSlots(promptList).forEach(slot => {
+    getAssetConceptSlots(promptList)
+      .filter(entry => variantId === null || entry.variantId === variantId)
+      .forEach(({ slot }) => {
       (slot?.another || []).forEach(item => {
         const id = String(item.id || '').trim();
         if (!id || definitions.has(id)) return;
@@ -93,14 +104,13 @@
   }
 
   function synchronizeGlobalAnotherSlots(promptList) {
-    const definitions = getGlobalAnotherDefinitions(promptList);
-    if (!definitions.length) return;
-    getAssetPhotoSlots(promptList).forEach(slot => {
+    const entries = getAssetConceptSlots(promptList);
+    entries.forEach(({ slot, variantId }) => {
+      const definitions = getGlobalAnotherDefinitions(promptList, variantId);
+      if (!definitions.length) return;
       const current = Array.isArray(slot.another) ? slot.another : [];
       const synchronized = definitions.map(definition => {
-        const matches = current.filter(item =>
-          item.id === definition.id || item.anotherKey === definition.anotherKey
-        );
+        const matches = current.filter(item => item.id === definition.id);
         const existing = matches.find(item =>
           item.imageId || item.portraitImageId || item.imageData || item.portraitImageData
         ) || matches[0];
@@ -121,11 +131,13 @@
     });
   }
 
-  function synchronizeAnotherDefinition(promptList, definition) {
+  function synchronizeAnotherDefinition(promptList, variantId, definition) {
     const id = String(definition?.id || '').trim();
     if (!id) return;
     const key = String(definition?.anotherKey || '').trim();
-    getAssetPhotoSlots(promptList).forEach(slot => {
+    getAssetConceptSlots(promptList)
+      .filter(entry => entry.variantId === variantId)
+      .forEach(({ slot }) => {
       let found = false;
       slot.another = (Array.isArray(slot.another) ? slot.another : []).map(item => {
         if (item.id !== id) return item;

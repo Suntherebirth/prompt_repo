@@ -217,7 +217,10 @@
   }
 
   function getAssetAnotherCount(prompt) {
-    return getGlobalAnotherDefinitions([prompt]).length;
+    return getAssetPhotoSlots([prompt]).reduce(
+      (count, slot) => count + (slot.another?.length || 0),
+      0
+    );
   }
 
   async function deleteAssetAnother(promptId, variantId, anotherId) {
@@ -227,7 +230,9 @@
       : prompt?.variants?.find(item => item.id === variantId);
     const another = target?.another?.find(item => item.id === anotherId);
     if (!another || !confirm('이 어나더를 모든 에셋에서 삭제하시겠습니까?')) return;
-    const removedIds = getAssetPhotoSlots(prompts).flatMap(slot =>
+    const removedIds = getAssetConceptSlots(prompts)
+      .filter(entry => entry.variantId === variantId)
+      .flatMap(({ slot }) =>
       (slot.another || [])
         .filter(item => item.id === anotherId)
         .flatMap(item => [
@@ -236,7 +241,9 @@
           ...(Array.isArray(item.media) ? item.media.map(media => media.mediaId) : []),
         ])
     );
-    getAssetPhotoSlots(prompts).forEach(slot => {
+    getAssetConceptSlots(prompts)
+      .filter(entry => entry.variantId === variantId)
+      .forEach(({ slot }) => {
       slot.another = (slot.another || []).filter(item => item.id !== anotherId);
     });
     if (activeAssetAnotherId === anotherId) activeAssetAnotherId = '';
@@ -314,7 +321,7 @@
       target.another = existingAnother
         ? (target.another || []).map(item => item.id === editingAssetAnotherId ? another : item)
         : [...(Array.isArray(target.another) ? target.another : []), another];
-      synchronizeAnotherDefinition(prompts, another);
+      synchronizeAnotherDefinition(prompts, editingAssetAnotherVariantId, another);
       save();
       closeAssetAnotherModal();
       render();
@@ -407,11 +414,11 @@
       workspaceVariantToggle.title = `다음 컨셉: ${next.label}`;
     }
     if (workspaceAnotherToggle) {
-      const definitions = getGlobalAnotherDefinitions(prompts);
-      workspaceAnotherToggle.hidden = !isAssetTab || definitions.length === 0;
+      const definitions = getGlobalAnotherDefinitions(prompts, activeAssetVariantId);
+      workspaceAnotherToggle.hidden = !isAssetTab;
       workspaceAnotherToggle.title = activeAssetAnotherId
         ? '다음 어나더 또는 기본 사진 보기'
-        : '다음 어나더 보기';
+        : (definitions.length ? '다음 어나더 보기' : '등록된 어나더가 없습니다');
     }
   }
 
@@ -462,8 +469,11 @@
 
   function cycleGlobalAssetAnother() {
     if (leftPanelTab !== 'asset') return;
-    const definitions = getGlobalAnotherDefinitions(prompts);
-    if (!definitions.length) return;
+    const definitions = getGlobalAnotherDefinitions(prompts, activeAssetVariantId);
+    if (!definitions.length) {
+      showToast('등록된 어나더가 없습니다');
+      return;
+    }
     const sequence = ['', ...definitions.map(item => item.id)];
     const currentIndex = sequence.indexOf(activeAssetAnotherId);
     activeAssetAnotherId = sequence[(currentIndex + 1) % sequence.length];
@@ -479,9 +489,7 @@
     const previousVariantId = activeAssetVariantId;
     const nextVariantId = String(variantId || 'base');
     activeAssetVariantId = nextVariantId;
-    pendingAssetAnotherId = null;
-    activeAssetTransitionText = '';
-    isAssetAnotherEntryStage1Armed = false;
+    resetAssetAnotherState();
     renderAssetManagement();
     renderLibraryHeader();
     if (previousVariantId !== nextVariantId) animateAssetImageChange();
