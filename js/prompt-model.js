@@ -92,10 +92,12 @@
       .forEach(({ slot }) => {
       (slot?.another || []).forEach(item => {
         const id = String(item.id || '').trim();
-        if (!id || definitions.has(id)) return;
-        definitions.set(id, {
+        const anotherKey = String(item.anotherKey || '').trim();
+        const identity = anotherKey ? `key:${anotherKey}` : `id:${id}`;
+        if (!id || definitions.has(identity)) return;
+        definitions.set(identity, {
           id,
-          anotherKey: String(item.anotherKey || '').trim(),
+          anotherKey,
           transitionText: String(item.transitionText || '').trim(),
         });
       });
@@ -110,7 +112,10 @@
       if (!definitions.length) return;
       const current = Array.isArray(slot.another) ? slot.another : [];
       const synchronized = definitions.map(definition => {
-        const matches = current.filter(item => item.id === definition.id);
+        const matches = current.filter(item =>
+          item.id === definition.id
+          || (definition.anotherKey && item.anotherKey === definition.anotherKey)
+        );
         const existing = matches.find(item =>
           item.imageId || item.portraitImageId || item.imageData || item.portraitImageData
         ) || matches[0];

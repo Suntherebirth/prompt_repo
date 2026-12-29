@@ -229,7 +229,7 @@
       ? prompt
       : prompt?.variants?.find(item => item.id === variantId);
     const another = target?.another?.find(item => item.id === anotherId);
-    if (!another || !confirm('이 어나더를 모든 에셋에서 삭제하시겠습니까?')) return;
+    if (!another || !confirm('이 어나더를 현재 컨셉의 모든 에셋에서 삭제하시겠습니까?')) return;
     const removedIds = getAssetConceptSlots(prompts)
       .filter(entry => entry.variantId === variantId)
       .flatMap(({ slot }) =>
@@ -312,10 +312,10 @@
         transitionText,
         imageId: imageId || existingAnother?.imageId || '',
         imageData: '',
-        imageName: imageId ? landscapeFile.name : '',
+        imageName: imageId ? landscapeFile.name : (existingAnother?.imageName || ''),
         portraitImageId: portraitImageId || existingAnother?.portraitImageId || '',
         portraitImageData: '',
-        portraitImageName: portraitImageId ? portraitFile.name : '',
+        portraitImageName: portraitImageId ? portraitFile.name : (existingAnother?.portraitImageName || ''),
         media: existingAnother?.media || [],
       };
       target.another = existingAnother
@@ -326,6 +326,13 @@
       closeAssetAnotherModal();
       render();
       renderAssetMediaManagerMain();
+      const replacedImageIds = [
+        existingAnother?.imageId && imageId && existingAnother.imageId !== imageId ? existingAnother.imageId : '',
+        existingAnother?.portraitImageId && portraitImageId && existingAnother.portraitImageId !== portraitImageId ? existingAnother.portraitImageId : '',
+      ].filter(Boolean);
+      for (const previousImageId of replacedImageIds) {
+        await deleteImageIfOrphaned(previousImageId);
+      }
       showToast(existingAnother ? '어나더를 수정했습니다' : '어나더 사진을 추가했습니다');
     } catch {
       showToast('어나더 사진 저장 중 오류가 발생했습니다');
@@ -610,13 +617,16 @@
           const item = variant.id === 'base'
             ? activePrompt
             : (Array.isArray(activePrompt.variants) ? activePrompt.variants.find(entry => entry.id === variant.id) : null);
-          const displayItem = activeAssetAnotherId
+          const displayItem = variant.id === activeAssetVariantId && activeAssetAnotherId
             ? ((item?.another || []).find(another => another.id === activeAssetAnotherId) || item)
             : item;
           return {
             ...variant,
             orientation: assetImageOrientation,
-            hasImage: !!displayItem && promptHasOrientationImage(displayItem, assetImageOrientation),
+            source: displayItem,
+            hasImage: !!displayItem
+              && promptHasOrientationImage(displayItem, assetImageOrientation)
+              && !hasFailedAssetImage(displayItem, assetImageOrientation),
             src: displayItem && promptHasOrientationImage(displayItem, assetImageOrientation)
               ? getPromptImageSource(displayItem, assetImageOrientation)
               : '',
@@ -754,23 +764,10 @@
         });
       });
       variations.forEach(variation => {
-        const item = variation.id === 'base'
-          ? activePrompt
-          : (Array.isArray(activePrompt.variants) ? activePrompt.variants.find(entry => entry.id === variation.id) : null);
+        const item = variation.source;
         if (!variation.hasImage || variation.src || !item) return;
-        const imageId = variation.orientation === 'portrait'
-          ? (item.portraitImageId || item.imageId || '')
-          : (item.imageId || item.portraitImageId || '');
-        if (!imageId) return;
-        getPromptImageObjectUrl(imageId).then(url => {
-          if (!url) return;
-          const card = view.querySelector(`[data-variant-id="${CSS.escape(String(variation.id))}"]`);
-          const loadingState = card?.querySelector('.empty-state');
-          if (!loadingState) return;
-          const image = document.createElement('img');
-          image.src = url;
-          image.alt = variation.label;
-          loadingState.replaceWith(image);
+        loadAssetImageItem(item, variation.orientation).then(() => {
+          if (activeAssetPromptId === activePrompt.id) renderAssetManagement();
         });
       });
       if (hasStoredImage && !imageSrc) {
@@ -779,7 +776,7 @@
         });
       }
       getAssetConceptAnotherItems(activePrompt, activeAssetVariantId).forEach(item => {
-        if (!getPromptImageSource(item, assetImageOrientation)) queuePromptImageLoad(item, assetImageOrientation);
+        if (!getPromptImageSource(item, assetImageOrientation)) loadAssetImageItem(item, assetImageOrientation);
       });
       renderAssetIcon(activePrompt, view.querySelector('.asset-management-detail-icon')).then(() => {
         bindAssetDetailIconAction(activePrompt, view.querySelector('.asset-management-detail-icon'));
@@ -1299,7 +1296,10 @@
   function bindAssetDetailIconAction(prompt, target) {
     if (!target || !prompt) return;
     const hasIcon = !target.classList.contains('is-empty');
-    const activate = () => {
+    const activate = event => {
+      event?.preventDefault();
+      event?.stopPropagation();
+      event?.stopImmediatePropagation();
       const image = target.querySelector('img');
       if (!hasIcon || !image?.src) {
         chooseAssetIcon(prompt.id);
@@ -1310,6 +1310,9 @@
           src: image.src,
           imageId: prompt.iconImageId || '',
           alt: prompt.content || '에셋 아이콘',
+          mimeType: 'image/*',
+          autoPlay: false,
+          transition: null,
         }],
         index: 0,
       });

@@ -172,7 +172,7 @@
 
   function getAllReferencedImageIds() {
     const ids = new Set();
-    prompts.forEach((item) => {
+    const collectPromptReferences = (item) => {
       if (item?.imageId) ids.add(item.imageId);
       if (item?.portraitImageId) ids.add(item.portraitImageId);
       if (item?.iconImageId) ids.add(item.iconImageId);
@@ -200,17 +200,15 @@
           if (media?.mediaId) ids.add(media.mediaId);
         });
       });
-    });
+    };
+    prompts.forEach(collectPromptReferences);
     composedPrompts.forEach((composed) => {
       if (composed?.imageId) ids.add(composed.imageId);
       if (composed?.portraitImageId) ids.add(composed.portraitImageId);
       if (composed?.beforeImageId) ids.add(composed.beforeImageId);
       if (composed?.beforePortraitImageId) ids.add(composed.beforePortraitImageId);
       if (!Array.isArray(composed?.items)) return;
-      composed.items.forEach((item) => {
-        if (item?.imageId) ids.add(item.imageId);
-        if (item?.portraitImageId) ids.add(item.portraitImageId);
-      });
+      composed.items.forEach(collectPromptReferences);
     });
     customCombos.forEach((combo) => {
       if (combo?.imageId) ids.add(combo.imageId);
