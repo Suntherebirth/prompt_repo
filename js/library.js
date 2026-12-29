@@ -59,10 +59,15 @@
     dialog.className = 'asset-transition-dialog';
     const renderedLine = formatAssetTransitionLine(selected, prompt);
     const name = String(prompt?.description || '').split('|')[0]?.trim().replace(/\s+/g, '') || '';
-    const [leadingName, trailingText] = renderedLine.startsWith(name)
-      ? [name, renderedLine.slice(name.length)]
-      : ['', renderedLine];
-    dialog.innerHTML = `<div class="asset-transition-dialog-card"><p><span class="asset-transition-dialog-name">${esc(leadingName)}</span><span class="asset-transition-dialog-typing"></span></p></div>`;
+    const nameMarker = '__ASSET_NAME__';
+    const markedLine = String(selected || '').replace(/\[name\]/g, nameMarker);
+    const segments = markedLine.split(nameMarker);
+    const sequence = [];
+    segments.forEach((segment, index) => {
+      if (index > 0) sequence.push({ type: 'name', text: name });
+      if (segment) sequence.push({ type: 'text', text: formatAssetTransitionLine(segment, prompt) });
+    });
+    dialog.innerHTML = '<div class="asset-transition-dialog-card"><p class="asset-transition-dialog-line"></p></div>';
     dialog.addEventListener('click', event => {
       event.stopPropagation();
       if (event.target === dialog) dialog.remove();
@@ -78,15 +83,37 @@
       dialog.style.height = `${imageRect.height}px`;
     }
     detail.appendChild(dialog);
-    const typingTarget = dialog.querySelector('.asset-transition-dialog-typing');
-    let cursor = 0;
-    const typeNext = () => {
-      if (!typingTarget?.isConnected || cursor >= trailingText.length) return;
-      typingTarget.textContent += trailingText[cursor];
-      cursor += 1;
-      window.setTimeout(typeNext, trailingText[cursor - 1] === ' ' ? 10 : 28);
+    const lineTarget = dialog.querySelector('.asset-transition-dialog-line');
+    let segmentIndex = 0;
+    const typeSequence = () => {
+      if (!lineTarget?.isConnected || segmentIndex >= sequence.length) return;
+      const segment = sequence[segmentIndex];
+      if (segment.type === 'name') {
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'asset-transition-dialog-name';
+        nameSpan.textContent = segment.text;
+        lineTarget.appendChild(nameSpan);
+        segmentIndex += 1;
+        window.setTimeout(typeSequence, 0);
+        return;
+      }
+      const typingSpan = document.createElement('span');
+      typingSpan.className = 'asset-transition-dialog-typing';
+      lineTarget.appendChild(typingSpan);
+      let cursor = 0;
+      const typeNext = () => {
+        if (!typingSpan.isConnected || cursor >= segment.text.length) {
+          segmentIndex += 1;
+          window.setTimeout(typeSequence, 0);
+          return;
+        }
+        typingSpan.textContent += segment.text[cursor];
+        cursor += 1;
+        window.setTimeout(typeNext, segment.text[cursor - 1] === ' ' ? 10 : 28);
+      };
+      typeNext();
     };
-    window.setTimeout(typeNext, 180);
+    window.setTimeout(typeSequence, 180);
   }
 
   function hideAssetTransitionDialogFromOutside(event) {
@@ -111,11 +138,18 @@
     const currentIndex = items.findIndex(item => item.id === activeAssetAnotherId);
     const next = items[(currentIndex + 1) % items.length];
     pendingAssetAnotherId = next.id;
-    const ordinal = items.findIndex(item => item.id === next.id) + 1;
+    const keyCandidates = String(next.anotherKey || '')
+      .split('|')
+      .map(item => item.trim())
+      .filter(Boolean);
+    const keyTemplate = keyCandidates.length
+      ? keyCandidates[Math.floor(Math.random() * keyCandidates.length)]
+      : '[name]의 어나더 사진을 보시겠습니까?';
     const rawName = String(prompt.description || '').split('|')[0]?.trim() || prompt.content || '이 에셋';
     const name = rawName.replace(/\s+/g, '');
+    const confirmText = keyTemplate.replace(/\[name\]/g, name);
     const title = document.getElementById('asset-another-confirm-title');
-    if (title) title.textContent = `${name}${next.anotherKey || ''}`;
+    if (title) title.textContent = confirmText;
     const modal = document.getElementById('asset-another-confirm-modal');
     if (modal) modal.hidden = false;
   }
