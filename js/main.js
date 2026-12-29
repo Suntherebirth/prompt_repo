@@ -82,7 +82,8 @@
         return;
       }
       if (document.getElementById('asset-media-manager-modal')?.classList.contains('open')) {
-        closeAssetMediaManagerModal();
+        if (activeImageViewer) closeImageViewer();
+        else closeAssetMediaManagerModal();
         return;
       }
       closeAddPromptModal();
@@ -357,6 +358,8 @@
   subCategoryInput.addEventListener('change', handleSubCategoryChange);
   comboMainCategoryInput.addEventListener('change', handleComposedMainCategoryChange);
   comboSubCategoryInput.addEventListener('change', handleComposedSubCategoryChange);
+  document.getElementById('asset-variant-name').addEventListener('input', syncAssetVariantOrientation);
+  document.getElementById('asset-variant-orientation').addEventListener('change', updateAssetVariantImageFields);
 
   // ── Init ──
   preventSafariDoubleTapZoom();

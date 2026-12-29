@@ -110,6 +110,7 @@
   let editingAssetMediaVariantId = null;
   let editingAssetMediaAnotherId = null;
   let selectedAssetManagerPromptId = null;
+  let selectedAssetManagerVariantId = 'base';
   let showMissingAssetVersions = false;
   let isAssetMediaMuted = false;
   let assetMediaPlaybackMode = 'single';

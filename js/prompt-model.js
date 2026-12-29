@@ -7,6 +7,28 @@
     return uniqueInOrder(values.map(tag => String(tag).trim()).filter(Boolean));
   }
 
+  function normalizeAssetConceptOrientation(orientation) {
+    return orientation === 'portrait' || orientation === 'landscape' ? orientation : null;
+  }
+
+  function getAssetConceptOrientation(label) {
+    if (!label) return null;
+    for (const prompt of prompts) {
+      const variant = (prompt.variants || []).find(item =>
+        item.label === label && normalizeAssetConceptOrientation(item.orientationLimit));
+      if (variant) return variant.orientationLimit;
+    }
+    return null;
+  }
+
+  function synchronizeAssetConceptOrientation(label, orientation) {
+    for (const prompt of prompts) {
+      for (const variant of prompt.variants || []) {
+        if (variant.label === label) variant.orientationLimit = orientation;
+      }
+    }
+  }
+
   function normalizePromptVariant(variant) {
     if (!variant || typeof variant !== 'object') return null;
     const id = String(variant.id || '').trim();
@@ -16,6 +38,7 @@
       id,
       label,
       isPrivate: !!variant.isPrivate,
+      orientationLimit: normalizeAssetConceptOrientation(variant.orientationLimit),
       imageId: String(variant.imageId || '').trim(),
       imageData: sanitizeLocalMediaUrl(variant.imageData, 'image'),
       imageName: String(variant.imageName || '').trim(),

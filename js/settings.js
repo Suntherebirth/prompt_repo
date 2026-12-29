@@ -514,7 +514,19 @@
   }
 
   function toggleAssetImageOrientation() {
-    setAssetImageOrientation(assetImageOrientation === 'portrait' ? 'landscape' : 'portrait', { notify: true });
+    const nextOrientation = assetImageOrientation === 'portrait' ? 'landscape' : 'portrait';
+    const orientationLimit = getAssetVariantOrientation(activeAssetVariantId);
+    if (orientationLimit && orientationLimit !== nextOrientation) {
+      const button = document.getElementById('workspace-mode-toggle');
+      if (button) {
+        button.classList.remove('workspace-mode-toggle-rejected');
+        void button.offsetWidth;
+        button.classList.add('workspace-mode-toggle-rejected');
+      }
+      showToast(`${getAssetConceptOrientationLabel(orientationLimit)} 컨셉입니다. 방향을 바꾸려면 다른 컨셉을 선택하세요`);
+      return;
+    }
+    setAssetImageOrientation(nextOrientation, { notify: true });
   }
 
   function toggleAssetSortOrder() {
