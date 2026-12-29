@@ -600,23 +600,30 @@
       object-fit: cover;
     }
 
-    .asset-management-view.is-another-grid-leaving .asset-management-card img {
-      animation: assetAnotherGridLeave .18s cubic-bezier(.4, 0, .2, 1) both;
+    .asset-management-card-crossfade-previous {
+      position: absolute;
+      inset: 0 auto auto 0;
+      z-index: 2;
+      pointer-events: none;
     }
 
-    .asset-management-view.is-another-grid-entering .asset-management-card img,
-    .asset-management-view.is-another-grid-entering .asset-management-card .empty-state {
-      animation: assetAnotherGridEnter .42s cubic-bezier(.22, .61, .36, 1) both;
+    .asset-management-view.is-another-grid-crossfading .asset-management-card > img:not(.asset-management-card-crossfade-previous),
+    .asset-management-view.is-another-grid-crossfading .asset-management-card .empty-state {
+      animation: assetAnotherGridEnter .36s cubic-bezier(.22, .61, .36, 1) both;
+    }
+
+    .asset-management-view.is-another-grid-crossfading .asset-management-card-crossfade-previous {
+      animation: assetAnotherGridLeave .36s cubic-bezier(.4, 0, .2, 1) both;
     }
 
     @keyframes assetAnotherGridLeave {
       from { opacity: 1; transform: scale(1); }
-      to { opacity: .12; transform: scale(.992); }
+      to { opacity: 0; transform: scale(.997); }
     }
 
     @keyframes assetAnotherGridEnter {
-      from { opacity: .12; transform: scale(1.006); filter: saturate(.94) brightness(.97); }
-      to { opacity: 1; transform: scale(1); filter: saturate(1) brightness(1); }
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
 
     .asset-management-card .empty-state {
@@ -875,9 +882,8 @@
       .asset-management-view.asset-detail-shared-transition .asset-management-detail-main,
       .asset-management-view.asset-detail-shared-transition .asset-management-detail-info,
       .asset-management-view.asset-detail-shared-transition .asset-management-detail-variations,
-      .asset-management-view.is-another-grid-leaving .asset-management-card img,
-      .asset-management-view.is-another-grid-entering .asset-management-card img,
-      .asset-management-view.is-another-grid-entering .asset-management-card .empty-state,
+      .asset-management-view.is-another-grid-crossfading .asset-management-card > img,
+      .asset-management-view.is-another-grid-crossfading .asset-management-card .empty-state,
       .asset-management-view.asset-image-transitioning .asset-management-card img,
       .asset-management-view.asset-image-transitioning .asset-management-detail-image img {
         animation: none;

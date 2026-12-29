@@ -482,14 +482,28 @@
     isAssetAnotherEntryStage1Armed = false;
     document.querySelector('.asset-transition-dialog')?.remove();
     const view = document.getElementById('asset-management-view');
-    view?.classList.add('is-another-grid-leaving');
+    const previousImages = new Map(
+      [...(view?.querySelectorAll('.asset-management-card') || [])]
+        .map(card => [card.dataset.promptId, card.querySelector('img')?.src || ''])
+        .filter(([, src]) => !!src)
+    );
+    renderAssetManagement();
+    renderLibraryHeader();
+    if (!view) return;
+    view.classList.add('is-another-grid-crossfading');
+    view.querySelectorAll('.asset-management-card').forEach(card => {
+      const previousSrc = previousImages.get(card.dataset.promptId);
+      if (!previousSrc) return;
+      const previousImage = document.createElement('img');
+      previousImage.className = 'asset-management-card-crossfade-previous';
+      previousImage.src = previousSrc;
+      previousImage.alt = '';
+      card.prepend(previousImage);
+    });
     window.setTimeout(() => {
-      view?.classList.remove('is-another-grid-leaving');
-      renderAssetManagement();
-      view?.classList.add('is-another-grid-entering');
-      renderLibraryHeader();
-      window.setTimeout(() => view?.classList.remove('is-another-grid-entering'), 460);
-    }, 180);
+      view.classList.remove('is-another-grid-crossfading');
+      view.querySelectorAll('.asset-management-card-crossfade-previous').forEach(image => image.remove());
+    }, 380);
   }
 
   function setAssetVariant(variantId) {
