@@ -12,7 +12,7 @@
     const id = String(variant.id || '').trim();
     const label = String(variant.label || '').trim();
     if (!id || !label) return null;
-    return {
+    const normalized = {
       id,
       label,
       isPrivate: !!variant.isPrivate,
@@ -29,6 +29,7 @@
         ? variant.another.map(normalizePromptAnother).filter(Boolean)
         : [],
     };
+    return normalized;
   }
 
   function normalizePromptAnother(item) {
@@ -45,6 +46,9 @@
       portraitImageId: String(item.portraitImageId || '').trim(),
       portraitImageData: sanitizeLocalMediaUrl(item.portraitImageData, 'image'),
       portraitImageName: String(item.portraitImageName || '').trim(),
+      media: Array.isArray(item.media)
+        ? item.media.map(normalizePromptMedia).filter(Boolean)
+        : [],
     };
   }
 
@@ -52,7 +56,7 @@
     if (!media || typeof media !== 'object') return null;
     const id = String(media.id || '').trim();
     if (!id) return null;
-    return {
+    const normalized = {
       id,
       mediaId: String(media.mediaId || '').trim(),
       data: sanitizeLocalMediaUrl(
@@ -62,6 +66,7 @@
       mimeType: String(media.mimeType || '').trim(),
       fileName: String(media.fileName || '').trim(),
     };
+    return normalized;
   }
 
   function normalizePrompt(prompt) {
@@ -70,7 +75,7 @@
     const subCategory = (prompt.subCategory ?? prompt.category ?? '').trim();
     const content = (prompt.content ?? '').trim();
     if (!content) return null;
-    return {
+    const normalized = {
       id: prompt.id || uid(),
       mainCategory: mainCategory || '기타',
       subCategory: subCategory || '기타',
@@ -100,11 +105,12 @@
         ? prompt.another.map(normalizePromptAnother).filter(Boolean)
         : [],
     };
+    return normalized;
   }
 
   function cleanPrompt(prompt) {
     const isCore = !!prompt && isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory);
-    return {
+    const cleaned = {
       id: prompt.id,
       mainCategory: prompt.mainCategory,
       subCategory: prompt.subCategory,
@@ -131,6 +137,7 @@
         ? prompt.another.map(normalizePromptAnother).filter(Boolean)
         : [],
     };
+    return cleaned;
   }
 
   function syncPromptUpdateToComposedPrompts(prompt) {

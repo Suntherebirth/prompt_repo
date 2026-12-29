@@ -182,6 +182,9 @@
       (Array.isArray(item?.another) ? item.another : []).forEach((another) => {
         if (another?.imageId) ids.add(another.imageId);
         if (another?.portraitImageId) ids.add(another.portraitImageId);
+        (Array.isArray(another?.media) ? another.media : []).forEach(media => {
+          if (media?.mediaId) ids.add(media.mediaId);
+        });
       });
       (Array.isArray(item?.variants) ? item.variants : []).forEach((variant) => {
         if (variant?.imageId) ids.add(variant.imageId);
@@ -189,6 +192,9 @@
         (Array.isArray(variant?.another) ? variant.another : []).forEach((another) => {
           if (another?.imageId) ids.add(another.imageId);
           if (another?.portraitImageId) ids.add(another.portraitImageId);
+          (Array.isArray(another?.media) ? another.media : []).forEach(media => {
+            if (media?.mediaId) ids.add(media.mediaId);
+          });
         });
         (Array.isArray(variant?.media) ? variant.media : []).forEach((media) => {
           if (media?.mediaId) ids.add(media.mediaId);

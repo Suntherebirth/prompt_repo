@@ -98,6 +98,7 @@
   let activeAssetAnotherId = '';
   let editingAssetAnotherPromptId = null;
   let editingAssetAnotherVariantId = null;
+  let editingAssetAnotherId = null;
   let isAssetAnotherEntryStage1Armed = false;
   let pendingAssetAnotherId = null;
   let activeAssetTransitionText = '';
@@ -107,6 +108,7 @@
   let editingAssetVariantId = null;
   let editingAssetMediaPromptId = null;
   let editingAssetMediaVariantId = null;
+  let editingAssetMediaAnotherId = null;
   let selectedAssetManagerPromptId = null;
   let showMissingAssetVersions = false;
   let isAssetMediaMuted = false;

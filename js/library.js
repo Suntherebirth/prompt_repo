@@ -15,16 +15,19 @@
             deleteAssetVariant(promptId, variantId);
             break;
           case 'add-media':
-            openAssetMediaModal(promptId, variantId);
+            openAssetMediaModal(promptId, variantId, button.dataset.anotherId);
             break;
           case 'delete-media':
-            deleteAssetMedia(promptId, variantId, button.dataset.mediaId);
+            deleteAssetMedia(promptId, variantId, button.dataset.anotherId, button.dataset.mediaId);
             break;
           case 'add-another':
             openAssetAnotherModal(promptId, variantId);
             break;
           case 'delete-another':
             deleteAssetAnother(promptId, variantId, button.dataset.anotherId);
+            break;
+          case 'edit-another':
+            openAssetAnotherModal(promptId, variantId, button.dataset.anotherId);
             break;
           case 'set-icon':
             chooseAssetIcon(promptId);
@@ -144,7 +147,7 @@
       .filter(Boolean);
     const keyTemplate = keyCandidates.length
       ? keyCandidates[Math.floor(Math.random() * keyCandidates.length)]
-      : '[name]의 어나더 사진을 보시겠습니까?';
+      : '[name]의 숨겨진 장면을 열어볼까요?';
     const rawName = String(prompt.description || '').split('|')[0]?.trim() || prompt.content || '이 에셋';
     const name = rawName.replace(/\s+/g, '');
     const confirmText = keyTemplate.replace(/\[name\]/g, name);
@@ -177,9 +180,9 @@
         document.querySelector('.asset-management-detail-image')?.classList.add('is-another-revealed');
         window.setTimeout(() => {
           document.querySelector('.asset-management-detail-image')?.classList.remove('is-another-revealed');
-        }, 1100);
+        }, 600);
       });
-    }, 260);
+    }, 240);
   }
 
   function getActiveAssetImageItem(prompt) {
@@ -211,7 +214,11 @@
     target.another = target.another.filter(item => item.id !== anotherId);
     if (activeAssetAnotherId === anotherId) activeAssetAnotherId = '';
     save();
-    for (const imageId of [another.imageId, another.portraitImageId].filter(Boolean)) {
+    for (const imageId of [
+      another.imageId,
+      another.portraitImageId,
+      ...(Array.isArray(another.media) ? another.media.map(item => item.mediaId) : []),
+    ].filter(Boolean)) {
       await deleteImageIfOrphaned(imageId);
     }
     render();
@@ -219,19 +226,28 @@
     showToast('어나더 사진을 삭제했습니다');
   }
 
-  function openAssetAnotherModal(promptId, variantId) {
+  function openAssetAnotherModal(promptId, variantId, anotherId = null) {
     editingAssetAnotherPromptId = promptId;
     editingAssetAnotherVariantId = variantId;
-    document.getElementById('asset-another-key').value = '';
-    document.getElementById('asset-another-transition-text').value = '';
+    editingAssetAnotherId = anotherId;
+    const prompt = prompts.find(item => String(item.id) === String(promptId));
+    const target = variantId === 'base'
+      ? prompt
+      : (prompt?.variants || []).find(item => item.id === variantId);
+    const another = (target?.another || []).find(item => item.id === anotherId);
+    document.getElementById('asset-another-key').value = another?.anotherKey || '';
+    document.getElementById('asset-another-transition-text').value = another?.transitionText || '';
     document.getElementById('asset-another-portrait-file').value = '';
     document.getElementById('asset-another-landscape-file').value = '';
+    document.getElementById('asset-another-modal-title').textContent = another ? '어나더 수정' : '어나더 사진 추가';
+    document.querySelector('#asset-another-modal .modal-actions .btn-primary').textContent = another ? '어나더 수정' : '어나더 추가';
     document.getElementById('asset-another-modal')?.classList.add('open');
   }
 
   function closeAssetAnotherModal() {
     editingAssetAnotherPromptId = null;
     editingAssetAnotherVariantId = null;
+    editingAssetAnotherId = null;
     document.getElementById('asset-another-modal')?.classList.remove('open');
   }
 
@@ -250,7 +266,12 @@
       showToast('어나더 키를 입력하세요');
       return;
     }
-    if (!portraitFile && !landscapeFile) {
+    const target = editingAssetAnotherVariantId === 'base'
+      ? prompt
+      : (prompt.variants || []).find(item => item.id === editingAssetAnotherVariantId);
+    if (!target) return;
+    const existingAnother = (target.another || []).find(item => item.id === editingAssetAnotherId);
+    if (!existingAnother && !portraitFile && !landscapeFile) {
       showToast('어나더 사진을 선택하세요');
       return;
     }
@@ -260,26 +281,25 @@
         landscapeFile ? saveImageBlobRecord({ blob: landscapeFile, mimeType: landscapeFile.type, fileName: landscapeFile.name }) : Promise.resolve(''),
       ]);
       const another = {
-        id: uid(),
+        id: editingAssetAnotherId || uid(),
         anotherKey,
         transitionText,
-        imageId,
+        imageId: imageId || existingAnother?.imageId || '',
         imageData: '',
         imageName: imageId ? landscapeFile.name : '',
-        portraitImageId,
+        portraitImageId: portraitImageId || existingAnother?.portraitImageId || '',
         portraitImageData: '',
         portraitImageName: portraitImageId ? portraitFile.name : '',
+        media: existingAnother?.media || [],
       };
-      const target = editingAssetAnotherVariantId === 'base'
-        ? prompt
-        : (prompt.variants || []).find(item => item.id === editingAssetAnotherVariantId);
-      if (!target) return;
-      target.another = [...(Array.isArray(target.another) ? target.another : []), another];
+      target.another = existingAnother
+        ? (target.another || []).map(item => item.id === editingAssetAnotherId ? another : item)
+        : [...(Array.isArray(target.another) ? target.another : []), another];
       save();
       closeAssetAnotherModal();
       render();
       renderAssetMediaManagerMain();
-      showToast('어나더 사진을 추가했습니다');
+      showToast(existingAnother ? '어나더를 수정했습니다' : '어나더 사진을 추가했습니다');
     } catch {
       showToast('어나더 사진 저장 중 오류가 발생했습니다');
     }
@@ -493,7 +513,12 @@
       const activeImageItem = getActiveAssetImageItem(activePrompt);
       const hasStoredImage = promptHasOrientationImage(activeImageItem, assetImageOrientation);
       const imageSrc = hasStoredImage ? getPromptImageSource(activeImageItem, assetImageOrientation) : '';
-      const hasPlayableMedia = Array.isArray(activeVariant?.media) && activeVariant.media.length > 0;
+      const activeAnother = (activeImageItem !== activeVariant && activeAssetAnotherId)
+        ? activeImageItem
+        : null;
+      const activeMediaOwner = activeAnother || activeVariant;
+      const hasPlayableMedia = Array.isArray(activeMediaOwner?.media)
+        && activeMediaOwner.media.length > 0;
       const description = formatPromptDescriptionForDisplay(activePrompt.description);
       const tags = normalizePromptTags(activePrompt.tags);
       const promptVariations = [{ id: 'base', label: '프로필' }, ...(Array.isArray(activePrompt.variants) ? activePrompt.variants : [])]
@@ -531,7 +556,7 @@
                   <span class="asset-another-confirm-card">
                     <span class="asset-another-confirm-glyph" aria-hidden="true">?</span>
                     <span class="asset-another-confirm-text" id="asset-another-confirm-title"></span>
-                    <span class="asset-another-confirm-yes" role="button" tabindex="0" onclick="confirmOpenAssetAnother()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();confirmOpenAssetAnother();}">예</span>
+                    <span class="asset-another-confirm-yes" role="button" tabindex="0" onclick="confirmOpenAssetAnother()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();confirmOpenAssetAnother();}">열어보기</span>
                   </span>
                 </span>
                 ${imageSrc
@@ -544,7 +569,7 @@
                 <div class="asset-management-detail-variations-title">다른 컨셉</div>
                 <div class="asset-management-detail-variation-actions">
                   <button class="asset-management-detail-add" type="button" data-asset-action="add-variant" data-prompt-id="${esc(activePrompt.id)}">+ 컨셉</button>
-                  <button class="asset-management-detail-add" type="button" data-asset-action="add-media" data-prompt-id="${esc(activePrompt.id)}" data-variant-id="${esc(activeAssetVariantId)}">+ 미디어</button>
+                  <button class="asset-management-detail-add" type="button" data-asset-action="add-media" data-prompt-id="${esc(activePrompt.id)}" data-variant-id="${esc(activeAssetVariantId)}" data-another-id="${esc(activeAssetAnotherId)}">+ 미디어</button>
                   <button class="asset-management-detail-back" type="button" aria-label="에셋 목록으로 돌아가기">목록</button>
                 </div>
               </div>
@@ -611,7 +636,7 @@
         openAssetVariantModal(event.currentTarget.dataset.promptId);
       });
       view.querySelector('[data-asset-action="add-media"]')?.addEventListener('click', event => {
-        openAssetMediaModal(event.currentTarget.dataset.promptId, event.currentTarget.dataset.variantId);
+        openAssetMediaModal(event.currentTarget.dataset.promptId, event.currentTarget.dataset.variantId, event.currentTarget.dataset.anotherId);
       });
       view.querySelectorAll('[data-asset-tag]').forEach(tag => {
         tag.addEventListener('click', () => setAssetTagFilter(tag.dataset.assetTag));
@@ -678,6 +703,7 @@
         if (!getPromptImageSource(item, assetImageOrientation)) queuePromptImageLoad(item, assetImageOrientation);
       });
       renderAssetIcon(activePrompt, view.querySelector('.asset-management-detail-icon'));
+      renderAssetAnotherConfirmIcon(activePrompt, view.querySelector('.asset-another-confirm-glyph'));
       view.querySelector('.asset-management-detail-icon.is-empty')?.addEventListener('click', () => {
         chooseAssetIcon(activePrompt.id);
       });
@@ -869,15 +895,17 @@
     document.getElementById('asset-variant-modal')?.classList.remove('open');
   }
 
-  function openAssetMediaModal(promptId, variantId) {
+  function openAssetMediaModal(promptId, variantId, anotherId) {
     editingAssetMediaPromptId = String(promptId || '');
     editingAssetMediaVariantId = String(variantId || 'base');
+    editingAssetMediaAnotherId = String(anotherId || '');
     const fileInput = document.getElementById('asset-media-files');
     if (fileInput) fileInput.value = '';
     const prompt = prompts.find(item => String(item.id) === editingAssetMediaPromptId);
     if (!prompt || !isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)) {
       editingAssetMediaPromptId = null;
       editingAssetMediaVariantId = null;
+      editingAssetMediaAnotherId = null;
       return;
     }
     const variant = variantId === 'base'
@@ -886,19 +914,33 @@
     if (variant?.isPrivate && isPrivateStealthModeEnabled()) {
       editingAssetMediaPromptId = null;
       editingAssetMediaVariantId = null;
+      editingAssetMediaAnotherId = null;
+      return;
+    }
+    const target = variant || prompt;
+    const another = editingAssetMediaAnotherId
+      ? (target.another || []).find(item => item.id === editingAssetMediaAnotherId)
+      : null;
+    if (editingAssetMediaAnotherId && !another) {
+      editingAssetMediaPromptId = null;
+      editingAssetMediaVariantId = null;
+      editingAssetMediaAnotherId = null;
+      showToast('미디어를 추가할 사진을 찾을 수 없습니다');
       return;
     }
     const variantLabel = editingAssetMediaVariantId === 'base'
       ? '프로필'
       : (prompt?.variants || []).find(item => item.id === editingAssetMediaVariantId)?.label || '컨셉';
     const title = document.getElementById('asset-media-modal-title');
-    if (title) title.textContent = `${prompt?.content || '에셋'} · ${variantLabel} 미디어`;
+    const photoLabel = another?.anotherKey || '기본 사진';
+    if (title) title.textContent = `${prompt?.content || '에셋'} · ${variantLabel} · ${photoLabel} 미디어`;
     document.getElementById('asset-media-modal')?.classList.add('open');
   }
 
   function closeAssetMediaModal() {
     editingAssetMediaPromptId = null;
     editingAssetMediaVariantId = null;
+    editingAssetMediaAnotherId = null;
     document.getElementById('asset-media-modal')?.classList.remove('open');
   }
 
@@ -921,6 +963,14 @@
       ? null
       : (prompt.variants || []).find(item => item.id === editingAssetMediaVariantId);
     if (targetVariant?.isPrivate && isPrivateStealthModeEnabled()) return;
+    const target = targetVariant || prompt;
+    const another = editingAssetMediaAnotherId
+      ? (target.another || []).find(item => item.id === editingAssetMediaAnotherId)
+      : null;
+    if (editingAssetMediaAnotherId && !another) {
+      showToast('미디어를 추가할 어나더를 선택하세요');
+      return;
+    }
     try {
       const media = [];
       for (const file of files) {
@@ -938,23 +988,8 @@
         });
       }
 
-      if (editingAssetMediaVariantId === 'base') {
-        prompts = prompts.map(item => String(item.id) === editingAssetMediaPromptId
-          ? { ...item, media: [...(Array.isArray(item.media) ? item.media : []), ...media] }
-          : item);
-      } else {
-        prompts = prompts.map(item => {
-          if (String(item.id) !== editingAssetMediaPromptId) return item;
-          return {
-            ...item,
-            variants: (Array.isArray(item.variants) ? item.variants : []).map(variant => (
-              variant.id === editingAssetMediaVariantId
-                ? { ...variant, media: [...(Array.isArray(variant.media) ? variant.media : []), ...media] }
-                : variant
-            )),
-          };
-        });
-      }
+      const mediaOwner = another || target;
+      mediaOwner.media = [...(Array.isArray(mediaOwner.media) ? mediaOwner.media : []), ...media];
       save();
       closeAssetMediaModal();
       render();
@@ -994,8 +1029,15 @@
       const visibleVariants = (prompt.variants || [])
         .filter(item => !item.isPrivate || !isPrivateStealthModeEnabled());
       const variantCount = visibleVariants.length;
+      const countAnotherMedia = items => (items || []).reduce(
+        (sum, item) => sum + (item.media?.length || 0), 0
+      );
       const mediaCount = (prompt.media?.length || 0)
-        + visibleVariants.reduce((sum, item) => sum + (item.media?.length || 0), 0);
+        + countAnotherMedia(prompt.another)
+        + visibleVariants.reduce(
+          (sum, item) => sum + (item.media?.length || 0) + countAnotherMedia(item.another),
+          0
+        );
       return `
         <button class="asset-media-manager-person${selectedAssetManagerPromptId === prompt.id ? ' active' : ''}" type="button" data-manager-prompt-id="${esc(prompt.id)}">
           <strong>${esc(prompt.content || '이름 없는 에셋')}</strong>
@@ -1051,7 +1093,6 @@
     const isBase = !variant;
     const id = isBase ? 'base' : variant.id;
     const label = isBase ? '프로필' : variant.label;
-    const media = isBase ? (prompt.media || []) : (variant.media || []);
     const another = isBase ? (prompt.another || []) : (variant.another || []);
     return `
       <div class="asset-admin-version" data-variant-id="${esc(id)}">
@@ -1062,23 +1103,36 @@
               ? ''
               : `<button class="btn btn-secondary btn-sm" type="button" data-admin-action="edit-variant" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}">수정</button>
                  <button class="btn btn-reset-soft btn-sm" type="button" data-admin-action="delete-variant" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}">삭제</button>`}
-            <button class="btn btn-secondary btn-sm" type="button" data-admin-action="add-media" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}">+ 미디어</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-admin-action="add-media" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}">+ 기본 사진 미디어</button>
             <button class="btn btn-secondary btn-sm" type="button" data-admin-action="add-another" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}">+ 어나더</button>
           </div>
         </div>
         <div class="asset-admin-media-list">
+          ${(isBase ? (prompt.media || []) : (variant.media || [])).map(entry => `
+            <div class="asset-admin-media-row">
+              <span>기본 사진 · ${esc(entry.fileName || entry.mimeType || '미디어')}</span>
+              <button class="btn btn-reset-soft btn-sm" type="button" data-admin-action="delete-media" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-media-id="${esc(entry.id)}">삭제</button>
+            </div>
+          `).join('')}
           ${another.map((item, index) => `
             <div class="asset-admin-media-row">
               <span>${esc(item.anotherKey || `어나더 ${index + 1}`)}</span>
-              <button class="btn btn-reset-soft btn-sm" type="button" data-admin-action="delete-another" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-another-id="${esc(item.id)}">삭제</button>
+              <div>
+                <button class="btn btn-secondary btn-sm" type="button" data-admin-action="add-media" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-another-id="${esc(item.id)}">+ 미디어</button>
+                <button class="btn btn-secondary btn-sm" type="button" data-admin-action="edit-another" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-another-id="${esc(item.id)}">수정</button>
+                <button class="btn btn-reset-soft btn-sm" type="button" data-admin-action="delete-another" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-another-id="${esc(item.id)}">삭제</button>
+              </div>
             </div>
+            ${(item.media || []).map(entry => `
+              <div class="asset-admin-media-row asset-admin-media-row--nested">
+                <span>${esc(entry.fileName || entry.mimeType || '미디어')}</span>
+                <button class="btn btn-reset-soft btn-sm" type="button" data-admin-action="delete-media" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-another-id="${esc(item.id)}" data-media-id="${esc(entry.id)}">삭제</button>
+              </div>
+            `).join('')}
           `).join('')}
-          ${media.map(entry => `
-            <div class="asset-admin-media-row">
-              <span>${esc(entry.fileName || entry.mimeType || '미디어')}</span>
-              <button class="btn btn-reset-soft btn-sm" type="button" data-admin-action="delete-media" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-media-id="${esc(entry.id)}">삭제</button>
-            </div>
-          `).join('') || '<span class="asset-admin-media-empty">연결된 미디어가 없습니다.</span>'}
+          ${another.length || (isBase ? prompt.media?.length : variant.media?.length)
+            ? ''
+            : '<span class="asset-admin-media-empty">연결된 미디어가 없습니다.</span>'}
         </div>
       </div>
     `;
@@ -1103,6 +1157,20 @@
     target.removeAttribute('role');
     target.removeAttribute('tabindex');
     target.removeAttribute('aria-label');
+    target.innerHTML = `<img src="${esc(src)}" alt="${esc(prompt.content || '에셋 아이콘')}" />`;
+  }
+
+  async function renderAssetAnotherConfirmIcon(prompt, target) {
+    if (!target || !prompt) return;
+    const src = prompt.iconImageData || (
+      prompt.iconImageId ? await getPromptImageObjectUrl(prompt.iconImageId) : ''
+    );
+    if (!src) {
+      target.classList.remove('has-icon');
+      target.textContent = '?';
+      return;
+    }
+    target.classList.add('has-icon');
     target.innerHTML = `<img src="${esc(src)}" alt="${esc(prompt.content || '에셋 아이콘')}" />`;
   }
 
@@ -1184,10 +1252,13 @@
     const removedIds = [
       variant.imageId,
       variant.portraitImageId,
+      ...(Array.isArray(variant.media) ? variant.media.map(item => item.mediaId) : []),
       ...(Array.isArray(variant.another)
         ? variant.another.flatMap(item => [item.imageId, item.portraitImageId])
         : []),
-      ...(Array.isArray(variant.media) ? variant.media.map(item => item.mediaId) : []),
+      ...(Array.isArray(variant.another)
+        ? variant.another.flatMap(item => (item.media || []).map(media => media.mediaId))
+        : []),
     ].filter(Boolean);
     prompt.variants = (prompt.variants || []).filter(item => item.id !== variantId);
     if (activeAssetVariantId === variantId) activeAssetVariantId = 'base';
@@ -1198,15 +1269,19 @@
     showToast('컨셉을 삭제했습니다');
   }
 
-  async function deleteAssetMedia(promptId, variantId, mediaId) {
+  async function deleteAssetMedia(promptId, variantId, anotherId, mediaId) {
     const prompt = prompts.find(item => String(item.id) === String(promptId));
     if (!prompt) return;
     const target = variantId === 'base'
       ? prompt
       : prompt.variants?.find(item => item.id === variantId);
-    const media = target?.media?.find(item => item.id === mediaId);
+    const another = anotherId
+      ? target?.another?.find(item => item.id === anotherId)
+      : null;
+    const mediaOwner = another || target;
+    const media = mediaOwner?.media?.find(item => item.id === mediaId);
     if (!media || !confirm(`"${media.fileName || '미디어'}"를 삭제하시겠습니까?`)) return;
-    target.media = (target.media || []).filter(item => item.id !== mediaId);
+    mediaOwner.media = (mediaOwner.media || []).filter(item => item.id !== mediaId);
     save();
     if (media.mediaId) await deleteImageIfOrphaned(media.mediaId);
     render();
@@ -1292,10 +1367,12 @@
     const requestId = ++activeAssetMediaRequestId;
     const item = getAssetPromptVariant(prompt);
     if (item?.isPrivate && isPrivateStealthModeEnabled()) return;
-    const media = Array.isArray(item?.media) ? item.media : [];
+    const activeAnother = (item?.another || []).find(entry => entry.id === activeAssetAnotherId);
+    const mediaOwner = activeAnother || item;
+    const media = Array.isArray(mediaOwner?.media) ? mediaOwner.media : [];
     if (!media.length) return;
 
-    const key = `${prompt.id}:${activeAssetVariantId}`;
+    const key = `${prompt.id}:${activeAssetVariantId}:${activeAssetAnotherId}`;
     const previousId = lastAssetMediaSelection.get(key);
     let selected;
     if (assetMediaPlaybackMode === 'sequence') {
