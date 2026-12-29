@@ -252,15 +252,25 @@
     }
 
     .workspace-another-toggle {
-      width: 54px;
+      min-width: 58px;
       min-height: 48px;
-      margin-left: -12px;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      opacity: 0;
+      margin-left: 4px;
+      padding: 6px 11px;
+      border: 1px solid rgba(169, 87, 115, 0.42);
+      border-radius: 10px;
+      background: rgba(169, 87, 115, 0.12);
+      color: #E7C4D0;
+      font: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      opacity: 1;
       cursor: pointer;
       touch-action: manipulation;
+    }
+
+    .workspace-another-toggle:active {
+      border-color: rgba(210, 125, 152, 0.7);
+      background: rgba(169, 87, 115, 0.22);
     }
 
     .asset-concept-another-hotspot {
