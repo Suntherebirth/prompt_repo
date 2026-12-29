@@ -1181,7 +1181,21 @@
 
   function updateAssetVariantScopeVisibility() {
     const select = document.getElementById('asset-variant-scope');
-    document.getElementById('asset-variant-allowed-assets').hidden = select.value !== 'restricted';
+    const isRestricted = select.value === 'restricted';
+    document.getElementById('asset-variant-allowed-assets').hidden = !isRestricted;
+    const copySelect = document.getElementById('asset-variant-scope-copy');
+    copySelect.hidden = !isRestricted || copySelect.options.length <= 1;
+  }
+
+  function copyAssetVariantScopeFrom() {
+    const copySelect = document.getElementById('asset-variant-scope-copy');
+    const scope = getAssetConceptScope(copySelect.value);
+    copySelect.value = '';
+    if (!scope) return;
+    const ids = new Set(scope);
+    document.querySelectorAll('#asset-variant-allowed-assets input').forEach(input => {
+      input.checked = ids.has(input.value);
+    });
   }
 
   function syncAssetVariantScope() {
@@ -1199,6 +1213,12 @@
         <span>${esc(asset.content || '이름 없는 에셋')}</span>
       </label>
     `).join('');
+    document.getElementById('asset-variant-scope-copy').innerHTML = [
+      '<option value="">다른 컨셉에서 대상 복사…</option>',
+      ...getRestrictedAssetConceptLabels()
+        .filter(item => item !== label)
+        .map(item => `<option value="${esc(item)}">${esc(item)}</option>`),
+    ].join('');
     updateAssetVariantScopeVisibility();
   }
 
@@ -1581,6 +1601,7 @@
           placeholder: '모든 에셋의 아이콘을 같은 구도로 만들기 위한 프롬프트',
         })}
       </section>
+      ${renderAssetManagerRestrictedConcepts(prompt)}
       <section class="asset-manager-section">
         <div class="asset-manager-section-head">
           <h4>컨셉 <span>${concepts.length}</span></h4>
@@ -1599,7 +1620,63 @@
     main.querySelectorAll('.asset-manager-concept-tab').forEach(tab => {
       tab.addEventListener('click', () => selectAssetManagerConcept(prompt, tab.dataset.managerVariantId));
     });
+    main.querySelectorAll('[data-manager-restricted-concept]').forEach(chip => {
+      chip.addEventListener('click', () => toggleAssetRestrictedConcept(prompt.id, chip));
+    });
     bindAssetManagerScope(main);
+  }
+
+  function getRestrictedAssetConceptLabels() {
+    const labels = new Set();
+    for (const prompt of prompts) {
+      for (const variant of prompt.variants || []) {
+        if (variant.isPrivate && isPrivateStealthModeEnabled()) continue;
+        if (Array.isArray(variant.allowedAssetIds)) labels.add(variant.label);
+      }
+    }
+    return [...labels].sort((a, b) => a.localeCompare(b, 'ko'));
+  }
+
+  function renderAssetManagerRestrictedConcepts(prompt) {
+    const labels = getRestrictedAssetConceptLabels();
+    if (!labels.length) return '';
+    const chips = labels.map(label => {
+      const isAllowed = assetConceptAllowsPrompt(getAssetConceptScope(label), prompt.id);
+      return `<button class="asset-manager-restricted-chip${isAllowed ? ' is-on' : ''}" type="button" aria-pressed="${isAllowed}" data-manager-restricted-concept="${esc(label)}">${esc(label)}</button>`;
+    }).join('');
+    return `
+      <section class="asset-manager-section" aria-label="제한 컨셉 적용">
+        <div class="asset-manager-section-head">
+          <h4>제한 컨셉 <span data-manager-restricted-count>${labels.filter(label => assetConceptAllowsPrompt(getAssetConceptScope(label), prompt.id)).length}/${labels.length}</span></h4>
+        </div>
+        <p class="asset-manager-restricted-help">눌러서 이 에셋에 열거나 닫습니다. 같은 이름의 컨셉에 공통 적용됩니다.</p>
+        <div class="asset-manager-restricted-chips">${chips}</div>
+      </section>
+    `;
+  }
+
+  function toggleAssetRestrictedConcept(promptId, chip) {
+    const label = chip.dataset.managerRestrictedConcept;
+    const scope = getAssetConceptScope(label);
+    if (scope === null) return;
+    const id = String(promptId);
+    const isAllowed = scope.includes(id);
+    if (isAllowed && scope.length === 1) {
+      showToast(`'${label}'에 적용된 마지막 에셋이라 해제할 수 없습니다`);
+      return;
+    }
+    synchronizeAssetConceptScope(label, isAllowed ? scope.filter(item => item !== id) : [...scope, id]);
+    save();
+    chip.classList.toggle('is-on', !isAllowed);
+    chip.setAttribute('aria-pressed', String(!isAllowed));
+    const section = chip.closest('.asset-manager-section');
+    const count = section?.querySelector('[data-manager-restricted-count]');
+    if (count) {
+      const chips = [...section.querySelectorAll('[data-manager-restricted-concept]')];
+      count.textContent = `${chips.filter(item => item.classList.contains('is-on')).length}/${chips.length}`;
+    }
+    render();
+    showToast(isAllowed ? `'${label}' 컨셉을 닫았습니다` : `'${label}' 컨셉을 열었습니다`);
   }
 
   function bindAssetManagerScope(scope) {

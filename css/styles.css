@@ -8298,6 +8298,56 @@
       overflow-y: auto;
     }
 
+    .asset-variant-scope-copy:not([hidden]) {
+      display: block;
+      margin-top: 8px;
+    }
+
+    .asset-manager-restricted-help {
+      margin: -4px 0 0;
+      color: #9AA6B9;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .asset-manager-restricted-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .asset-manager-restricted-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 0 16px;
+      border: 1px solid #343C4A;
+      border-radius: 999px;
+      background: #1A1F28;
+      color: #7F8A9C;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .asset-manager-restricted-chip:hover {
+      border-color: #4A5466;
+      color: #C9D2E0;
+    }
+
+    .asset-manager-restricted-chip.is-on {
+      border-color: rgba(110, 213, 195, 0.6);
+      background: rgba(110, 213, 195, 0.16);
+      color: #B8F3EA;
+    }
+
+    .asset-manager-restricted-chip:focus-visible {
+      outline: 2px solid rgba(110, 213, 195, 0.8);
+      outline-offset: 2px;
+    }
+
     .settings-option-description {
       font-size: 0.78rem;
       line-height: 1.5;
