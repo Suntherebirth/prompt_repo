@@ -571,7 +571,8 @@
     if (activePrompt) {
       const activeVariant = getAssetPromptVariant(activePrompt);
       const activeImageItem = getActiveAssetImageItem(activePrompt);
-      const hasStoredImage = promptHasOrientationImage(activeImageItem, assetImageOrientation);
+      const hasStoredImage = promptHasOrientationImage(activeImageItem, assetImageOrientation)
+        && !hasFailedAssetImage(activeImageItem, assetImageOrientation);
       const imageSrc = hasStoredImage ? getPromptImageSource(activeImageItem, assetImageOrientation) : '';
       const activeAnother = (activeImageItem !== activeVariant && activeAssetAnotherId)
         ? activeImageItem
@@ -758,7 +759,11 @@
           loadingState.replaceWith(image);
         });
       });
-      if (hasStoredImage && !imageSrc) queuePromptImageLoad(activeImageItem, assetImageOrientation);
+      if (hasStoredImage && !imageSrc) {
+        loadAssetImageItem(activeImageItem, assetImageOrientation).then(() => {
+          if (activeAssetPromptId === activePrompt.id) renderAssetManagement();
+        });
+      }
       getAssetConceptAnotherItems(activePrompt, activeAssetVariantId).forEach(item => {
         if (!getPromptImageSource(item, assetImageOrientation)) queuePromptImageLoad(item, assetImageOrientation);
       });
@@ -863,9 +868,10 @@
           ? (activeVariant?.another || []).find(item => item.id === activeAssetAnotherId)
           : null;
         const photo = another || activeVariant;
-        const hasStoredImage = promptHasOrientationImage(photo, assetImageOrientation);
+        const hasStoredImage = promptHasOrientationImage(photo, assetImageOrientation)
+          && !hasFailedAssetImage(photo, assetImageOrientation);
         const imageSrc = hasStoredImage ? getPromptImageSource(photo, assetImageOrientation) : '';
-        if (hasStoredImage) pendingLoads.push(photo);
+        if (hasStoredImage && !imageSrc) pendingLoads.push(photo);
         const label = prompt.content || prompt.imageName || '이름 없는 에셋';
         const description = formatPromptDescriptionForDisplay(prompt.description);
         return `
@@ -887,8 +893,31 @@
     view.querySelectorAll('.asset-management-card').forEach(card => {
       card.addEventListener('click', () => openAssetPromptDetail(card.dataset.promptId, card.getBoundingClientRect()));
     });
-    pendingLoads.forEach(prompt => queuePromptImageLoad(prompt, assetImageOrientation));
+    if (pendingLoads.length) {
+      Promise.all(pendingLoads.map(item => loadAssetImageItem(item, assetImageOrientation)))
+        .then(() => renderAssetManagement());
+    }
     shouldAnimatePromptTagSort = false;
+  }
+
+  async function loadAssetImageItem(item, orientation) {
+    if (!item) return false;
+    const preferPortrait = orientation === 'portrait';
+    const imageId = preferPortrait
+      ? (item.portraitImageId || item.imageId || '')
+      : (item.imageId || item.portraitImageId || '');
+    if (!imageId || promptImageUrlCache.has(imageId)) return promptImageUrlCache.has(imageId);
+    const loaded = !!(await getPromptImageObjectUrl(imageId));
+    if (!loaded) failedAssetImageIds.add(imageId);
+    return loaded;
+  }
+
+  function hasFailedAssetImage(item, orientation) {
+    const preferPortrait = orientation === 'portrait';
+    const imageId = preferPortrait
+      ? (item?.portraitImageId || item?.imageId || '')
+      : (item?.imageId || item?.portraitImageId || '');
+    return !!imageId && failedAssetImageIds.has(imageId);
   }
 
   function setAssetTagFilter(tag) {

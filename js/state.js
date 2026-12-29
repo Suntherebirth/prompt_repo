@@ -125,6 +125,7 @@
   let activeAssetMediaTimer = null;
   let activeAssetMediaKey = '';
   let activeAssetMediaElement = null;
+  let failedAssetImageIds = new Set();
   let activeAssetMediaRequestId = 0;
   const lastAssetMediaSelection = new Map();
   let imageViewerScale = 1;
