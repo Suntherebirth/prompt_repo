@@ -481,8 +481,15 @@
     activeAssetTransitionText = '';
     isAssetAnotherEntryStage1Armed = false;
     document.querySelector('.asset-transition-dialog')?.remove();
-    renderAssetManagement();
-    renderLibraryHeader();
+    const view = document.getElementById('asset-management-view');
+    view?.classList.add('is-another-grid-leaving');
+    window.setTimeout(() => {
+      view?.classList.remove('is-another-grid-leaving');
+      renderAssetManagement();
+      view?.classList.add('is-another-grid-entering');
+      renderLibraryHeader();
+      window.setTimeout(() => view?.classList.remove('is-another-grid-entering'), 460);
+    }, 180);
   }
 
   function setAssetVariant(variantId) {
