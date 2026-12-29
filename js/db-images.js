@@ -175,12 +175,21 @@
     prompts.forEach((item) => {
       if (item?.imageId) ids.add(item.imageId);
       if (item?.portraitImageId) ids.add(item.portraitImageId);
+      if (item?.iconImageId) ids.add(item.iconImageId);
       (Array.isArray(item?.media) ? item.media : []).forEach((media) => {
         if (media?.mediaId) ids.add(media.mediaId);
+      });
+      (Array.isArray(item?.another) ? item.another : []).forEach((another) => {
+        if (another?.imageId) ids.add(another.imageId);
+        if (another?.portraitImageId) ids.add(another.portraitImageId);
       });
       (Array.isArray(item?.variants) ? item.variants : []).forEach((variant) => {
         if (variant?.imageId) ids.add(variant.imageId);
         if (variant?.portraitImageId) ids.add(variant.portraitImageId);
+        (Array.isArray(variant?.another) ? variant.another : []).forEach((another) => {
+          if (another?.imageId) ids.add(another.imageId);
+          if (another?.portraitImageId) ids.add(another.portraitImageId);
+        });
         (Array.isArray(variant?.media) ? variant.media : []).forEach((media) => {
           if (media?.mediaId) ids.add(media.mediaId);
         });

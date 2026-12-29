@@ -69,6 +69,10 @@
       }
       if (document.getElementById('asset-media-modal')?.classList.contains('open')) {
         closeAssetMediaModal();
+        closeAssetAnotherModal();
+        const anotherConfirm = document.getElementById('asset-another-confirm-modal');
+        if (anotherConfirm) anotherConfirm.hidden = true;
+        pendingAssetAnotherId = null;
         return;
       }
       if (document.getElementById('asset-media-manager-modal')?.classList.contains('open')) {

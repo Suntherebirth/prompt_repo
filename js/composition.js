@@ -79,6 +79,10 @@
       portraitImageName: buildPromptImageName(mainCategory, subCategory, content),
       variants: previousPrompt?.variants || [],
       media: previousPrompt?.media || [],
+      another: previousPrompt?.another || [],
+      iconImageId: previousPrompt?.iconImageId || '',
+      iconImageData: previousPrompt?.iconImageData || '',
+      iconImageName: previousPrompt?.iconImageName || '',
     };
 
     if (promptFormMode === 'edit' && editingPromptId) {
@@ -127,6 +131,7 @@
       removedImageIds = [
         removedPrompt?.imageId || '',
         removedPrompt?.portraitImageId || '',
+        removedPrompt?.iconImageId || '',
         ...(Array.isArray(removedPrompt?.variants)
           ? removedPrompt.variants.flatMap(variant => [
             variant.imageId,

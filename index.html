@@ -26,8 +26,8 @@
     <button class="workspace-variant-toggle" id="workspace-variant-toggle" type="button" onclick="cycleAssetVariant()" hidden>기본</button>
   </h1>
   <div class="header-right">
-    <button id="private-entry-stage1-hotspot" class="private-entry-stage1-hotspot" type="button" tabindex="-1" aria-hidden="true"></button>
     <span id="private-entry-stage1-indicator" class="private-entry-stage1-indicator" aria-hidden="true"></span>
+    <button class="workspace-sort-toggle workspace-tag-toggle" id="workspace-tag-toggle" type="button" onclick="toggleAssetTagBrowser()" hidden>태그</button>
     <button class="workspace-sort-toggle" id="workspace-sort-toggle" type="button" onclick="toggleAssetSortOrder()" hidden>출생순</button>
     <button id="settings-trigger-btn" class="settings-trigger-btn" type="button" aria-label="설정 열기" aria-haspopup="dialog" aria-expanded="false" onclick="toggleSettingsDrawer()">
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -406,22 +406,22 @@
         </div>
       </div>
       <div class="settings-option-card">
-        <div class="settings-option-title">없는 버전 표시</div>
-        <div class="settings-option-description">현재 선택한 버전 이미지가 없는 에셋도 빈 카드로 표시합니다.</div>
-        <button id="asset-missing-variant-toggle-btn" class="tap-compose-toggle-btn" type="button" aria-pressed="false" onclick="toggleAssetMissingVersions()">없는 버전 표시 꺼짐</button>
+        <div class="settings-option-title">없는 컨셉 표시</div>
+        <div class="settings-option-description">현재 선택한 컨셉 이미지가 없는 에셋도 빈 카드로 표시합니다.</div>
+        <button id="asset-missing-variant-toggle-btn" class="tap-compose-toggle-btn" type="button" aria-pressed="false" onclick="toggleAssetMissingVersions()">없는 컨셉 표시 꺼짐</button>
       </div>
       <div class="settings-option-card">
         <div class="settings-option-title">미디어 재생</div>
-        <div class="settings-option-description">버전 영상의 소리와 기본/반복/순차 재생 동작을 설정합니다.</div>
+        <div class="settings-option-description">컨셉 영상의 소리와 기본/반복/순차 재생 동작을 설정합니다.</div>
         <div class="settings-level-row">
           <button id="asset-media-muted-toggle-btn" class="tap-compose-toggle-btn" type="button" aria-pressed="false" onclick="toggleAssetMediaMuted()">미디어 소리 켜짐</button>
           <button id="asset-media-loop-toggle-btn" class="tap-compose-toggle-btn" type="button" onclick="cycleAssetMediaPlaybackMode()">기본 재생</button>
         </div>
       </div>
       <div class="settings-option-card">
-        <div class="settings-option-title">버전 및 미디어 관리</div>
-        <div class="settings-option-description">에셋별 버전과 GIF/동영상을 검색하고 수정·삭제합니다.</div>
-        <button class="btn btn-secondary" type="button" onclick="openAssetMediaManagerModal()">버전 및 미디어 관리 열기</button>
+        <div class="settings-option-title">컨셉 및 미디어 관리</div>
+        <div class="settings-option-description">에셋별 컨셉과 GIF/동영상을 검색하고 수정·삭제합니다.</div>
+        <button class="btn btn-secondary" type="button" onclick="openAssetMediaManagerModal()">컨셉 및 미디어 관리 열기</button>
       </div>
       <button class="btn btn-secondary" type="button" onclick="moveToPromptWorkspace()">프롬프트 저장소로 이동</button>
     </div>
@@ -431,13 +431,13 @@
 <div class="modal" id="asset-variant-modal" onclick="handleAssetVariantModalBackdrop(event)">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="asset-variant-modal-title">
     <div class="modal-header">
-      <h2 id="asset-variant-modal-title">새 에셋 버전</h2>
+      <h2 id="asset-variant-modal-title">새 에셋 컨셉</h2>
       <button class="btn btn-secondary btn-sm" type="button" onclick="closeAssetVariantModal()">닫기</button>
     </div>
     <div class="modal-body">
       <div class="add-form" style="padding:0">
         <div>
-          <label>버전 이름</label>
+          <label>컨셉 이름</label>
           <input id="asset-variant-name" type="text" placeholder="예: 활기찬 모습, 슬픈 모습" />
         </div>
         <div>
@@ -450,13 +450,13 @@
         </div>
         <label class="hidden-option-row" style="margin-top:0">
           <input id="asset-variant-is-private" type="checkbox" />
-          <span>프라이빗 버전</span>
+          <span>프라이빗 컨셉</span>
         </label>
       </div>
     </div>
     <div class="modal-actions">
       <button class="btn btn-secondary" type="button" onclick="closeAssetVariantModal()">취소</button>
-      <button class="btn btn-primary" type="button" onclick="saveAssetVariant()">버전 추가</button>
+      <button class="btn btn-primary" type="button" onclick="saveAssetVariant()">컨셉 추가</button>
     </div>
   </div>
 </div>
@@ -482,10 +482,39 @@
   </div>
 </div>
 
+<div class="modal" id="asset-another-modal" onclick="handleAssetAnotherModalBackdrop(event)">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="asset-another-modal-title">
+    <div class="modal-header">
+      <h2 id="asset-another-modal-title">어나더 사진 추가</h2>
+      <button class="btn btn-secondary btn-sm" type="button" onclick="closeAssetAnotherModal()">닫기</button>
+    </div>
+    <div class="modal-body">
+      <div class="add-form" style="padding:0">
+        <div>
+          <label>어나더 키</label>
+          <input id="asset-another-key" type="text" placeholder="예: 어나더 1, 비하인드 1" />
+        </div>
+        <div>
+          <label>세로 이미지</label>
+          <input id="asset-another-portrait-file" type="file" accept="image/*" />
+        </div>
+        <div>
+          <label>가로 이미지</label>
+          <input id="asset-another-landscape-file" type="file" accept="image/*" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" type="button" onclick="closeAssetAnotherModal()">취소</button>
+      <button class="btn btn-primary" type="button" onclick="saveAssetAnother()">어나더 추가</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="asset-media-manager-modal" onclick="handleAssetMediaManagerBackdrop(event)">
   <div class="modal-card asset-media-manager-card" role="dialog" aria-modal="true" aria-labelledby="asset-media-manager-title">
     <div class="modal-header">
-      <h2 id="asset-media-manager-title">버전 및 미디어 관리</h2>
+      <h2 id="asset-media-manager-title">컨셉 및 미디어 관리</h2>
       <button class="btn btn-secondary btn-sm" type="button" onclick="closeAssetMediaManagerModal()">닫기</button>
     </div>
     <div class="asset-media-manager-layout">

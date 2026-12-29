@@ -95,7 +95,13 @@
   let assetImageOrientation = 'portrait';
   let activeAssetPromptId = null;
   let activeAssetVariantId = 'base';
+  let activeAssetAnotherId = '';
+  let editingAssetAnotherPromptId = null;
+  let editingAssetAnotherVariantId = null;
+  let isAssetAnotherEntryStage1Armed = false;
+  let pendingAssetAnotherId = null;
   let activeAssetTagFilter = '';
+  let isAssetTagBrowserOpen = false;
   let editingAssetVariantPromptId = null;
   let editingAssetVariantId = null;
   let editingAssetMediaPromptId = null;

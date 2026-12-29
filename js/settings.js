@@ -260,7 +260,7 @@
   }
 
   function bindPrivateStealthModeSecretEntry() {
-    const stage1Hotspot = document.getElementById('private-entry-stage1-hotspot');
+    const stage1Hotspot = document.getElementById('workspace-sort-toggle');
     const settingsTitle = document.getElementById('settings-drawer-title');
     const settingsTrigger = document.getElementById('settings-trigger-btn');
 
@@ -410,7 +410,7 @@
     if (!button) return;
     button.classList.toggle('active', showMissingAssetVersions);
     button.setAttribute('aria-pressed', showMissingAssetVersions ? 'true' : 'false');
-    button.textContent = showMissingAssetVersions ? '없는 버전 표시 켜짐' : '없는 버전 표시 꺼짐';
+    button.textContent = showMissingAssetVersions ? '없는 컨셉 표시 켜짐' : '없는 컨셉 표시 꺼짐';
   }
 
   function setShowMissingAssetVersions(enabled, options = {}) {
@@ -419,7 +419,7 @@
     saveSettings();
     renderAssetManagement();
     if (options.notify) {
-      showToast(showMissingAssetVersions ? '없는 버전 카드도 표시합니다' : '없는 버전 카드를 숨깁니다');
+      showToast(showMissingAssetVersions ? '없는 컨셉 카드도 표시합니다' : '없는 컨셉 카드를 숨깁니다');
     }
   }
 

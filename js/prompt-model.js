@@ -25,6 +25,25 @@
       media: Array.isArray(variant.media)
         ? variant.media.map(normalizePromptMedia).filter(Boolean)
         : [],
+      another: Array.isArray(variant.another)
+        ? variant.another.map(normalizePromptAnother).filter(Boolean)
+        : [],
+    };
+  }
+
+  function normalizePromptAnother(item) {
+    if (!item || typeof item !== 'object') return null;
+    const id = String(item.id || '').trim();
+    if (!id) return null;
+    return {
+      id,
+      anotherKey: String(item.anotherKey || '').trim(),
+      imageId: String(item.imageId || '').trim(),
+      imageData: sanitizeLocalMediaUrl(item.imageData, 'image'),
+      imageName: String(item.imageName || '').trim(),
+      portraitImageId: String(item.portraitImageId || '').trim(),
+      portraitImageData: sanitizeLocalMediaUrl(item.portraitImageData, 'image'),
+      portraitImageName: String(item.portraitImageName || '').trim(),
     };
   }
 
@@ -67,11 +86,17 @@
       // 레거시 데이터 호환용. 새 저장에서는 사용하지 않는다.
       portraitImageData: sanitizeLocalMediaUrl(prompt.portraitImageData, 'image'),
       portraitImageName: (prompt.portraitImageName ?? '').trim(),
+      iconImageId: String(prompt.iconImageId || '').trim(),
+      iconImageData: sanitizeLocalMediaUrl(prompt.iconImageData, 'image'),
+      iconImageName: String(prompt.iconImageName || '').trim(),
       variants: Array.isArray(prompt.variants)
         ? prompt.variants.map(normalizePromptVariant).filter(Boolean)
         : [],
       media: Array.isArray(prompt.media)
         ? prompt.media.map(normalizePromptMedia).filter(Boolean)
+        : [],
+      another: Array.isArray(prompt.another)
+        ? prompt.another.map(normalizePromptAnother).filter(Boolean)
         : [],
     };
   }
@@ -92,11 +117,17 @@
       portraitImageId: prompt.portraitImageId || '',
       portraitImageData: !prompt.portraitImageId && prompt.portraitImageData ? prompt.portraitImageData : '',
       portraitImageName: prompt.portraitImageName,
+      iconImageId: prompt.iconImageId || '',
+      iconImageData: !prompt.iconImageId && prompt.iconImageData ? prompt.iconImageData : '',
+      iconImageName: prompt.iconImageName || '',
       variants: Array.isArray(prompt.variants)
         ? prompt.variants.map(normalizePromptVariant).filter(Boolean)
         : [],
       media: Array.isArray(prompt.media)
         ? prompt.media.map(normalizePromptMedia).filter(Boolean)
+        : [],
+      another: Array.isArray(prompt.another)
+        ? prompt.another.map(normalizePromptAnother).filter(Boolean)
         : [],
     };
   }
