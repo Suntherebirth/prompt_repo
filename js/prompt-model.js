@@ -128,17 +128,30 @@
 
   function getAssetConceptSlots(promptList) {
     return (Array.isArray(promptList) ? promptList : []).flatMap(prompt => [
-      { slot: prompt, variantId: 'base' },
+      { slot: prompt, variantId: 'base', promptId: String(prompt?.id) },
       ...(Array.isArray(prompt?.variants)
-        ? prompt.variants.map(variant => ({ slot: variant, variantId: variant.id }))
+        ? prompt.variants.map(variant => ({ slot: variant, variantId: variant.id, label: variant.label, promptId: String(prompt?.id) }))
         : []),
     ]);
   }
 
+  // 같은 이름의 컨셉 레코드를 하나로 묶되, 제한 컨셉은 적용 대상에 포함된 에셋끼리만 묶는다.
+  function getAssetConceptPeerFilter(slots, variantId) {
+    if (variantId === null) return () => true;
+    const source = variantId === 'base' ? null : slots.find(entry => entry.variantId === variantId);
+    if (!source?.label) return entry => entry.variantId === variantId;
+    const scope = slots.find(entry => entry.label === source.label && Array.isArray(entry.slot?.allowedAssetIds))
+      ?.slot.allowedAssetIds.map(String) || null;
+    const isAllowed = promptId => scope === null || scope.includes(promptId);
+    return entry => entry.variantId === variantId
+      || (entry.label === source.label && isAllowed(source.promptId) && isAllowed(entry.promptId));
+  }
+
   function getGlobalAnotherDefinitions(promptList, variantId = null) {
     const definitions = new Map();
-    getAssetConceptSlots(promptList)
-      .filter(entry => variantId === null || entry.variantId === variantId)
+    const slots = getAssetConceptSlots(promptList);
+    slots
+      .filter(getAssetConceptPeerFilter(slots, variantId))
       .forEach(({ slot }) => {
       (slot?.another || []).forEach(item => {
         const id = String(item.id || '').trim();
@@ -201,8 +214,9 @@
     if (!id) return;
     const key = String(definition?.anotherKey || '').trim();
     const irp = String(definition?.irp || '').trim();
-    getAssetConceptSlots(promptList)
-      .filter(entry => entry.variantId === variantId)
+    const slots = getAssetConceptSlots(promptList);
+    slots
+      .filter(getAssetConceptPeerFilter(slots, variantId ?? ''))
       .forEach(({ slot }) => {
       let found = false;
       slot.another = (Array.isArray(slot.another) ? slot.another : []).map(item => {

@@ -976,6 +976,7 @@
       border-radius: 14px;
       background: #11151C;
       cursor: zoom-in;
+      touch-action: none;
     }
 
     .asset-management-detail-image.is-zoomed {

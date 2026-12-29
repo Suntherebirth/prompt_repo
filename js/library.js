@@ -424,7 +424,7 @@
       workspaceVariantToggle.hidden = !isAssetTab;
       workspaceVariantToggle.textContent = activeAssetVariantId === 'base'
         ? '프로필'
-        : (getAssetVariantOptions().find(option => option.id === activeAssetVariantId)?.label || '컨셉');
+        : (getAssetVariantLabel(activeAssetVariantId) || '컨셉');
       const options = getAssetVariantCycleOptions();
       const activeIndex = findActiveAssetVariantOption(options);
       const next = options[(activeIndex + 1) % options.length];
@@ -449,12 +449,15 @@
         });
       });
     }
+    const publicLabels = new Map();
     prompts.forEach(prompt => {
       (Array.isArray(prompt.variants) ? prompt.variants : []).forEach(variant => {
         if (hiddenVariantIds.has(variant.id)) return;
-        if (!options.some(option => option.id === variant.id)) {
-          options.push({ id: variant.id, label: variant.label });
-        }
+        if (!publicLabels.has(variant.label)) publicLabels.set(variant.label, getAssetConceptScope(variant.label) === null);
+        // 공용 컨셉만 이름으로 합친다. 제한 컨셉은 적용 대상을 확인하는 단계에서 따로 정리한다.
+        const isDuplicate = options.some(option => option.id === variant.id
+          || (publicLabels.get(variant.label) && option.id !== 'base' && option.label === variant.label));
+        if (!isDuplicate) options.push({ id: variant.id, label: variant.label });
       });
     });
     return options;
@@ -495,7 +498,8 @@
     const exact = variants.find(item => item.id === variantId);
     if (exact || variantId === 'base') return exact;
     const label = getAssetVariantLabel(variantId);
-    return getAssetConceptScope(label) === null ? undefined : variants.find(item => item.label === label);
+    if (!label || !assetConceptAllowsPrompt(getAssetConceptScope(label), prompt?.id)) return undefined;
+    return variants.find(item => item.label === label);
   }
 
   function getAssetVariantCycleOptions() {
@@ -512,7 +516,7 @@
 
   function findActiveAssetVariantOption(options) {
     const index = options.findIndex(option => option.id === activeAssetVariantId);
-    if (index !== -1 || getAssetVariantScope(activeAssetVariantId) === null) return index;
+    if (index !== -1 || activeAssetVariantId === 'base') return index;
     const label = getAssetVariantLabel(activeAssetVariantId);
     return options.findIndex(option => option.id !== 'base' && option.label === label);
   }
@@ -662,37 +666,31 @@
     }
   }
 
+  function isAssetDetailGestureTap(imageCard) {
+    return Number(imageCard?.dataset.gestureUntil || 0) > performance.now();
+  }
+
+  // 휠·트랙패드·터치 핀치를 모두 사진 영역 안에서만 처리하고, 제스처 직후의 탭은 미디어 재생으로 넘기지 않는다.
   function bindAssetDetailImageZoom(imageCard) {
     if (!imageCard || imageCard.dataset.zoomBound === '1') return;
     imageCard.dataset.zoomBound = '1';
     const zoom = { scale: 1, x: 0, y: 0 };
+    const pointers = new Map();
+    let pinch = null;
+    let drag = null;
+    let gestureStartScale = 1;
 
-    imageCard.addEventListener('wheel', event => {
-      const image = imageCard.querySelector(':scope > img:not(.asset-management-live-media)');
-      if (!image || event.deltaY === 0) return;
-      event.preventDefault();
-      event.stopPropagation();
+    const getZoomImage = () => imageCard.querySelector(':scope > img:not(.asset-management-live-media)');
+    const suppressTap = () => {
+      imageCard.dataset.gestureUntil = String(performance.now() + 400);
+    };
 
+    const applyZoom = () => {
       const rect = imageCard.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const previousScale = zoom.scale;
-      const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
-      const nextScale = Math.min(3, Math.max(1, previousScale * Math.exp(-delta * 0.0015)));
-      if (Math.abs(nextScale - previousScale) < 0.001) return;
-
-      const pointerX = event.clientX - rect.left - rect.width / 2;
-      const pointerY = event.clientY - rect.top - rect.height / 2;
-      const imagePointX = (pointerX - zoom.x) / previousScale;
-      const imagePointY = (pointerY - zoom.y) / previousScale;
-      zoom.x = pointerX - imagePointX * nextScale;
-      zoom.y = pointerY - imagePointY * nextScale;
-
-      const maxX = rect.width * (nextScale - 1) / 2;
-      const maxY = rect.height * (nextScale - 1) / 2;
+      const maxX = rect.width * (zoom.scale - 1) / 2;
+      const maxY = rect.height * (zoom.scale - 1) / 2;
       zoom.x = Math.min(maxX, Math.max(-maxX, zoom.x));
       zoom.y = Math.min(maxY, Math.max(-maxY, zoom.y));
-      zoom.scale = nextScale;
-
       if (zoom.scale <= 1.001) {
         zoom.scale = 1;
         zoom.x = 0;
@@ -703,9 +701,103 @@
       imageCard.style.setProperty('--asset-detail-pan-y', `${zoom.y.toFixed(2)}px`);
       imageCard.classList.toggle('is-zoomed', zoom.scale > 1);
       imageCard.setAttribute('aria-label', zoom.scale > 1
-        ? `에셋 이미지 ${Math.round(zoom.scale * 100)}% 확대. 휠을 아래로 돌려 축소`
-        : '에셋 이미지. 휠로 확대 또는 축소');
+        ? `에셋 이미지 ${Math.round(zoom.scale * 100)}% 확대. 휠이나 핀치로 축소`
+        : '에셋 이미지. 휠이나 핀치로 확대 또는 축소');
+    };
+
+    const zoomAt = (nextScale, clientX, clientY) => {
+      const rect = imageCard.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const scale = Math.min(3, Math.max(1, nextScale));
+      const pointerX = clientX - rect.left - rect.width / 2;
+      const pointerY = clientY - rect.top - rect.height / 2;
+      const imagePointX = (pointerX - zoom.x) / zoom.scale;
+      const imagePointY = (pointerY - zoom.y) / zoom.scale;
+      zoom.x = pointerX - imagePointX * scale;
+      zoom.y = pointerY - imagePointY * scale;
+      zoom.scale = scale;
+      applyZoom();
+    };
+
+    const getPinchState = () => {
+      const [a, b] = [...pointers.values()];
+      return {
+        distance: Math.hypot(b.x - a.x, b.y - a.y) || 1,
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2,
+      };
+    };
+
+    imageCard.addEventListener('wheel', event => {
+      if (!getZoomImage() || event.deltaY === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+      const nextScale = zoom.scale * Math.exp(-delta * 0.0015);
+      if (Math.abs(nextScale - zoom.scale) < 0.001) return;
+      zoomAt(nextScale, event.clientX, event.clientY);
     }, { passive: false });
+
+    imageCard.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' || !getZoomImage()) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 2) {
+        pinch = getPinchState();
+        drag = null;
+        suppressTap();
+      } else if (pointers.size === 1 && zoom.scale > 1) {
+        drag = { x: event.clientX, y: event.clientY, moved: false };
+      }
+    });
+
+    imageCard.addEventListener('pointermove', event => {
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch && pointers.size >= 2) {
+        const next = getPinchState();
+        zoom.x += next.x - pinch.x;
+        zoom.y += next.y - pinch.y;
+        zoomAt(zoom.scale * next.distance / pinch.distance, next.x, next.y);
+        pinch = next;
+        suppressTap();
+        return;
+      }
+      if (!drag) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+      drag.moved = true;
+      zoom.x += dx;
+      zoom.y += dy;
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      applyZoom();
+      suppressTap();
+    });
+
+    const endPointer = event => {
+      if (!pointers.delete(event.pointerId)) return;
+      if (pinch || drag?.moved) suppressTap();
+      if (pointers.size < 2) pinch = null;
+      if (!pointers.size) drag = null;
+    };
+    imageCard.addEventListener('pointerup', endPointer);
+    imageCard.addEventListener('pointercancel', endPointer);
+
+    // Safari의 트랙패드 핀치는 wheel 대신 gesture 이벤트로 들어온다.
+    imageCard.addEventListener('gesturestart', event => {
+      if (!getZoomImage()) return;
+      event.preventDefault();
+      gestureStartScale = zoom.scale;
+      suppressTap();
+    });
+    imageCard.addEventListener('gesturechange', event => {
+      if (!getZoomImage() || pointers.size >= 2) return;
+      event.preventDefault();
+      zoomAt(gestureStartScale * event.scale, event.clientX, event.clientY);
+      suppressTap();
+    });
+    imageCard.addEventListener('gestureend', event => event.preventDefault());
   }
 
   function renderAssetManagement() {
@@ -865,6 +957,7 @@
         tag.addEventListener('click', () => setAssetTagFilter(tag.dataset.assetTag));
       });
       view.querySelector('.asset-management-detail-image')?.addEventListener('click', event => {
+        if (isAssetDetailGestureTap(event.currentTarget)) return;
         playRandomAssetPromptMedia(activePrompt, event.currentTarget);
       });
       bindAssetDetailImageZoom(view.querySelector('.asset-management-detail-image'));
@@ -872,6 +965,7 @@
         event.stopPropagation();
       });
       view.querySelector('.asset-management-detail-image')?.addEventListener('pointerup', event => {
+        if (isAssetDetailGestureTap(event.currentTarget)) return;
         const rect = event.currentTarget.getBoundingClientRect();
         const inBottomZone = event.clientY >= rect.bottom - Math.min(96, rect.height * 0.24);
         if (!inBottomZone) return;
@@ -2138,7 +2232,8 @@
   function openAssetVariantUploadModal(promptId, variantId) {
     const prompt = prompts.find(item => String(item.id) === String(promptId));
     if (!prompt) return;
-    const known = getAssetVariantOptions().find(item => item.id === variantId);
+    const knownLabel = getAssetVariantLabel(variantId);
+    const known = knownLabel ? { id: variantId, label: knownLabel } : null;
     if (known && !assetConceptAllowsPrompt(getAssetVariantScope(variantId), prompt.id)) {
       showToast('이 에셋에는 적용되지 않는 컨셉입니다');
       return;
