@@ -781,16 +781,10 @@
       getAssetConceptAnotherItems(activePrompt, activeAssetVariantId).forEach(item => {
         if (!getPromptImageSource(item, assetImageOrientation)) queuePromptImageLoad(item, assetImageOrientation);
       });
-      renderAssetIcon(activePrompt, view.querySelector('.asset-management-detail-icon'));
+      renderAssetIcon(activePrompt, view.querySelector('.asset-management-detail-icon')).then(() => {
+        bindAssetDetailIconAction(activePrompt, view.querySelector('.asset-management-detail-icon'));
+      });
       renderAssetAnotherConfirmIcon(activePrompt, view.querySelector('.asset-another-confirm-glyph'));
-      view.querySelector('.asset-management-detail-icon.is-empty')?.addEventListener('click', () => {
-        chooseAssetIcon(activePrompt.id);
-      });
-      view.querySelector('.asset-management-detail-icon.is-empty')?.addEventListener('keydown', event => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        chooseAssetIcon(activePrompt.id);
-      });
       return;
     }
 
@@ -1300,6 +1294,38 @@
     target.removeAttribute('tabindex');
     target.removeAttribute('aria-label');
     target.innerHTML = `<img src="${esc(src)}" alt="${esc(prompt.content || '에셋 아이콘')}" />`;
+  }
+
+  function bindAssetDetailIconAction(prompt, target) {
+    if (!target || !prompt) return;
+    const hasIcon = !target.classList.contains('is-empty');
+    const activate = () => {
+      const image = target.querySelector('img');
+      if (!hasIcon || !image?.src) {
+        chooseAssetIcon(prompt.id);
+        return;
+      }
+      openImageViewer({
+        gallery: [{
+          src: image.src,
+          imageId: prompt.iconImageId || '',
+          alt: prompt.content || '에셋 아이콘',
+        }],
+        index: 0,
+      });
+    };
+    target.addEventListener('click', activate);
+    target.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      activate();
+    });
+    if (hasIcon) {
+      target.classList.add('is-viewable');
+      target.setAttribute('role', 'button');
+      target.setAttribute('tabindex', '0');
+      target.setAttribute('aria-label', `${prompt.content || '에셋'} 아이콘 크게 보기`);
+    }
   }
 
   async function renderAssetAnotherConfirmIcon(prompt, target) {

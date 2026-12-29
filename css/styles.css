@@ -1135,6 +1135,15 @@
       object-fit: cover;
     }
 
+    .asset-management-detail-icon.is-viewable {
+      cursor: zoom-in;
+    }
+
+    .asset-management-detail-icon.is-viewable:focus-visible {
+      outline: 2px solid rgba(110, 213, 195, 0.72);
+      outline-offset: 3px;
+    }
+
     .asset-management-detail-icon[hidden] {
       display: none;
     }
