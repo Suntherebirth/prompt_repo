@@ -905,7 +905,7 @@
     });
     view.innerHTML = `
       ${activeAssetTagFilter
-        ? `<div class="asset-management-filter-bar"><button class="workspace-asset-filter" type="button" onclick="clearAssetTagFilter()" title="${esc(activeAssetTagFilter)} 태그 필터 해제">태그: ${esc(activeAssetTagFilter)} <span aria-hidden="true">×</span></button></div>`
+        ? `<div class="asset-management-filter-bar"><span class="workspace-asset-filter" aria-current="true"><span>${esc(activeAssetTagFilter)}</span></span></div>`
         : ''}
       <div class="asset-management-grid">
         ${corePrompts.map(prompt => {

@@ -276,22 +276,26 @@
     }
 
     .workspace-asset-filter {
-      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
       margin: 0 auto 14px;
-      padding: 5px 10px;
+      padding: 8px 16px;
       border: 1px solid rgba(110, 213, 195, 0.34);
       border-radius: 999px;
       background: rgba(110, 213, 195, 0.1);
       color: #A6E9DF;
       font: inherit;
-      font-size: 0.66rem;
+      font-size: 0.86rem;
       font-weight: 800;
-      cursor: pointer;
+      cursor: default;
     }
 
-    .workspace-asset-filter span {
-      margin-left: 3px;
-      color: #75CFC1;
+    .workspace-asset-filter > span {
+      display: block;
+      line-height: 1;
+      transform: translateY(1px);
     }
 
     .asset-management-filter-bar {
