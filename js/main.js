@@ -231,6 +231,7 @@
           : 'birth';
       shouldAnimatePromptTagSort = true;
       renderPromptDescriptionPreview();
+      if (leftPanelTab === 'asset') renderAssetManagement();
       return;
     }
 

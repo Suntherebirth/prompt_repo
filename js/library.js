@@ -158,9 +158,11 @@
       .split('|')
       .map(item => item.trim())
       .filter(Boolean);
-    const keyTemplate = keyCandidates.length
-      ? keyCandidates[Math.floor(Math.random() * keyCandidates.length)]
-      : '[name]의 숨겨진 장면을 본다';
+    if (!keyCandidates.length) {
+      confirmOpenAssetAnother();
+      return;
+    }
+    const keyTemplate = keyCandidates[Math.floor(Math.random() * keyCandidates.length)];
     const rawName = String(prompt.description || '').split('|')[0]?.trim() || prompt.content || '이 에셋';
     const name = rawName.replace(/\s+/g, '');
     const confirmText = keyTemplate.replace(/\[name\]/g, name);
@@ -203,7 +205,7 @@
     if (!activeAssetAnotherId) return variant;
     const target = activeAssetVariantId === 'base' ? prompt : variant;
     const another = (target?.another || []).find(item => item.id === activeAssetAnotherId);
-    return another && promptHasOrientationImage(another, assetImageOrientation) ? another : variant;
+    return another || variant;
   }
 
   function getAssetConceptAnotherItems(prompt, variantId) {
@@ -283,10 +285,6 @@
     const portraitFile = document.getElementById('asset-another-portrait-file')?.files?.[0];
     const landscapeFile = document.getElementById('asset-another-landscape-file')?.files?.[0];
     if (!prompt) return;
-    if (!anotherKey) {
-      showToast('어나더 키를 입력하세요');
-      return;
-    }
     const target = editingAssetAnotherVariantId === 'base'
       ? prompt
       : (prompt.variants || []).find(item => item.id === editingAssetAnotherVariantId);
@@ -338,6 +336,7 @@
     const workspaceTagToggle = document.getElementById('workspace-tag-toggle');
     const workspaceModeToggle = document.getElementById('workspace-mode-toggle');
     const workspaceVariantToggle = document.getElementById('workspace-variant-toggle');
+    const workspaceAnotherToggle = document.getElementById('workspace-another-toggle');
     const selectedChipsTitle = document.getElementById('selected-chips-title');
     const isComboTab = leftPanelTab === 'combo';
     const isAssetTab = leftPanelTab === 'asset';
@@ -407,6 +406,13 @@
       const next = options[(activeIndex + 1) % options.length];
       workspaceVariantToggle.title = `다음 컨셉: ${next.label}`;
     }
+    if (workspaceAnotherToggle) {
+      const definitions = getGlobalAnotherDefinitions(prompts);
+      workspaceAnotherToggle.hidden = !isAssetTab || definitions.length === 0;
+      workspaceAnotherToggle.title = activeAssetAnotherId
+        ? '다음 어나더 또는 기본 사진 보기'
+        : '다음 어나더 보기';
+    }
   }
 
   function getAssetVariantOptions() {
@@ -454,11 +460,28 @@
     setAssetVariant(options[(activeIndex + 1) % options.length].id);
   }
 
+  function cycleGlobalAssetAnother() {
+    if (leftPanelTab !== 'asset') return;
+    const definitions = getGlobalAnotherDefinitions(prompts);
+    if (!definitions.length) return;
+    const sequence = ['', ...definitions.map(item => item.id)];
+    const currentIndex = sequence.indexOf(activeAssetAnotherId);
+    activeAssetAnotherId = sequence[(currentIndex + 1) % sequence.length];
+    pendingAssetAnotherId = null;
+    activeAssetTransitionText = '';
+    isAssetAnotherEntryStage1Armed = false;
+    document.querySelector('.asset-transition-dialog')?.remove();
+    renderAssetManagement();
+    renderLibraryHeader();
+  }
+
   function setAssetVariant(variantId) {
     const previousVariantId = activeAssetVariantId;
     const nextVariantId = String(variantId || 'base');
     activeAssetVariantId = nextVariantId;
-    resetAssetAnotherState();
+    pendingAssetAnotherId = null;
+    activeAssetTransitionText = '';
+    isAssetAnotherEntryStage1Armed = false;
     renderAssetManagement();
     renderLibraryHeader();
     if (previousVariantId !== nextVariantId) animateAssetImageChange();
@@ -532,12 +555,6 @@
 
     if (activePrompt) {
       const activeVariant = getAssetPromptVariant(activePrompt);
-      if (activeAssetAnotherId && !(activeVariant?.another || []).some(
-        item => item.id === activeAssetAnotherId
-          && promptHasOrientationImage(item, assetImageOrientation)
-      )) {
-        resetAssetAnotherState();
-      }
       const activeImageItem = getActiveAssetImageItem(activePrompt);
       const hasStoredImage = promptHasOrientationImage(activeImageItem, assetImageOrientation);
       const imageSrc = hasStoredImage ? getPromptImageSource(activeImageItem, assetImageOrientation) : '';
@@ -563,7 +580,7 @@
           const item = variant.id === 'base'
             ? activePrompt
             : (Array.isArray(activePrompt.variants) ? activePrompt.variants.find(entry => entry.id === variant.id) : null);
-          const displayItem = variant.id === activeAssetVariantId && activeAssetAnotherId
+          const displayItem = activeAssetAnotherId
             ? ((item?.another || []).find(another => another.id === activeAssetAnotherId) || item)
             : item;
           return {
@@ -745,8 +762,32 @@
 
     if (isAssetTagBrowserOpen && !activeAssetTagFilter) {
       const coreTagPrompts = getVisibleCoreAssetPrompts();
-      const tags = uniqueInOrder(coreTagPrompts.flatMap(prompt => normalizePromptTags(prompt.tags)))
-        .sort((a, b) => String(a).localeCompare(String(b), 'ko'));
+      const availableTags = uniqueInOrder(coreTagPrompts.flatMap(prompt => normalizePromptTags(prompt.tags)));
+      const availableSet = new Set(availableTags);
+      const orderedTags = [];
+      const orderedLayout = [];
+      getCoreSubCategorySelections().forEach(({ mainCategory, subCategory }) => {
+        const scopeTags = uniqueInOrder(
+          getSortedPromptsForSubCategory(mainCategory, subCategory)
+            .flatMap(prompt => normalizePromptTags(prompt.tags))
+        );
+        getPromptTagLayoutForCategory(mainCategory, subCategory, scopeTags).forEach(item => {
+          if (item.type === 'divider') {
+            orderedLayout.push({ type: 'divider', id: `${mainCategory}:${subCategory}:${item.id}` });
+            return;
+          }
+          if (availableSet.has(item.tag) && !orderedTags.includes(item.tag)) {
+            orderedTags.push(item.tag);
+            orderedLayout.push({ type: 'tag', tag: item.tag });
+          }
+        });
+      });
+      availableTags.forEach(tag => {
+        if (orderedTags.includes(tag)) return;
+        orderedTags.push(tag);
+        orderedLayout.push({ type: 'tag', tag });
+      });
+      const tags = orderedTags;
       view.innerHTML = `
         <div class="asset-management-tag-browser">
           <div class="asset-management-tag-browser-header">
@@ -754,9 +795,12 @@
             <span>${tags.length}개</span>
           </div>
           <div class="asset-management-tag-browser-list">
-            ${tags.map(tag => {
-              const count = coreTagPrompts.filter(prompt => normalizePromptTags(prompt.tags).includes(tag)).length;
-              return `<button class="asset-management-tag-chip" type="button" data-asset-browser-tag="${esc(tag)}">${esc(tag)} <span>${count}</span></button>`;
+            ${orderedLayout.map(item => {
+              if (item.type === 'divider') {
+                return '<span class="asset-management-tag-divider" aria-hidden="true"></span>';
+              }
+              const count = coreTagPrompts.filter(prompt => normalizePromptTags(prompt.tags).includes(item.tag)).length;
+              return `<button class="asset-management-tag-chip" type="button" data-asset-browser-tag="${esc(item.tag)}">${esc(item.tag)} <span>${count}</span></button>`;
             }).join('') || '<div class="asset-management-empty">표시할 태그가 없습니다.</div>'}
           </div>
         </div>
@@ -783,11 +827,15 @@
       !activeAssetTagFilter || normalizePromptTags(prompt.tags).includes(activeAssetTagFilter)
     )).filter(prompt => {
       if (showMissingAssetVersions) return true;
+      const activeVariant = getAssetPromptVariant(prompt);
+      const another = activeAssetAnotherId
+        ? (activeVariant?.another || []).find(item => item.id === activeAssetAnotherId)
+        : null;
+      const photo = another || activeVariant;
       const hasVariant = activeAssetVariantId === 'base'
         || (Array.isArray(prompt.variants) && prompt.variants.some(variant => variant.id === activeAssetVariantId));
       if (!hasVariant) return false;
-      const activeVariant = getAssetPromptVariant(prompt);
-      return promptHasOrientationImage(activeVariant, assetImageOrientation);
+      return promptHasOrientationImage(photo, assetImageOrientation);
     });
     view.innerHTML = `
       ${activeAssetTagFilter
@@ -796,9 +844,13 @@
       <div class="asset-management-grid">
         ${corePrompts.map(prompt => {
         const activeVariant = getAssetPromptVariant(prompt);
-        const hasStoredImage = promptHasOrientationImage(activeVariant, assetImageOrientation);
-        const imageSrc = hasStoredImage ? getPromptImageSource(activeVariant, assetImageOrientation) : '';
-        if (hasStoredImage) pendingLoads.push(activeVariant);
+        const another = activeAssetAnotherId
+          ? (activeVariant?.another || []).find(item => item.id === activeAssetAnotherId)
+          : null;
+        const photo = another || activeVariant;
+        const hasStoredImage = promptHasOrientationImage(photo, assetImageOrientation);
+        const imageSrc = hasStoredImage ? getPromptImageSource(photo, assetImageOrientation) : '';
+        if (hasStoredImage) pendingLoads.push(photo);
         const label = prompt.content || prompt.imageName || '이름 없는 에셋';
         const description = formatPromptDescriptionForDisplay(prompt.description);
         return `
@@ -858,9 +910,6 @@
 
   function openAssetPromptDetail(promptId, sourceRect = null) {
     const nextPromptId = String(promptId || '');
-    if (nextPromptId !== String(activeAssetPromptId || '')) {
-      resetAssetAnotherState();
-    }
     activeAssetPromptId = nextPromptId;
     if (sourceRect) {
       const next = getAssetDetailTargetRect();
@@ -1151,7 +1200,7 @@
           `).join('')}
           ${another.map((item, index) => `
             <div class="asset-admin-media-row">
-              <span>${esc(item.anotherKey || `어나더 ${index + 1}`)}</span>
+              <span>${esc(item.anotherKey || `이름 없는 어나더 ${index + 1}`)}</span>
               <div>
                 <button class="btn btn-secondary btn-sm" type="button" data-admin-action="add-media" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-another-id="${esc(item.id)}">+ 미디어</button>
                 <button class="btn btn-secondary btn-sm" type="button" data-admin-action="edit-another" data-prompt-id="${esc(prompt.id)}" data-variant-id="${esc(id)}" data-another-id="${esc(item.id)}">수정</button>

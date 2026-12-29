@@ -25,8 +25,8 @@
     return JSON.stringify([mainCategory || '', subCategory || '']);
   }
 
-  function getPromptTagLayout(tags) {
-    const key = getPromptTagLayoutKey(activeCategoryPrompt, activeSubCategoryPrompt);
+  function getPromptTagLayoutForCategory(mainCategory, subCategory, tags) {
+    const key = getPromptTagLayoutKey(mainCategory, subCategory);
     const availableTags = uniqueInOrder(tags);
     const availableSet = new Set(availableTags);
     const stored = Array.isArray(promptTagLayouts[key]) ? promptTagLayouts[key] : [];
@@ -71,10 +71,15 @@
     return visibleLayout;
   }
 
+  function getPromptTagLayout(tags) {
+    return getPromptTagLayoutForCategory(activeCategoryPrompt, activeSubCategoryPrompt, tags);
+  }
+
   function savePromptTagLayout(layout) {
     const key = getPromptTagLayoutKey(activeCategoryPrompt, activeSubCategoryPrompt);
     promptTagLayouts[key] = layout;
     save();
+    if (leftPanelTab === 'asset') renderAssetManagement();
   }
 
   function ensureMainCategoryConfig(mainCategory) {

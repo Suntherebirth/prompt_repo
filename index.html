@@ -24,6 +24,7 @@
     <button class="title-manage-btn" id="workspace-title-btn" type="button" onclick="toggleWorkspaceTab()">프롬프트 저장소</button>
     <button class="workspace-mode-toggle" id="workspace-mode-toggle" type="button" onclick="toggleWorkspaceMode()" aria-pressed="false" hidden>조합</button>
     <button class="workspace-variant-toggle" id="workspace-variant-toggle" type="button" onclick="cycleAssetVariant()" hidden>기본</button>
+    <button class="workspace-another-toggle" id="workspace-another-toggle" type="button" onclick="cycleGlobalAssetAnother()" aria-label="다음 어나더 보기" hidden></button>
   </h1>
   <div class="header-right">
     <span id="private-entry-stage1-indicator" class="private-entry-stage1-indicator" aria-hidden="true"></span>
@@ -491,8 +492,8 @@
     <div class="modal-body">
       <div class="add-form" style="padding:0">
         <div>
-          <label>어나더 키</label>
-          <input id="asset-another-key" type="text" placeholder="예: [name]의 야외 사진을 보시겠습니까?|[name]의 다른 모습을 보시겠습니까?" />
+          <label>어나더 키 (선택)</label>
+          <input id="asset-another-key" type="text" placeholder="비우면 확인 문구 없이 바로 전환됩니다" />
         </div>
         <div>
           <label>전환 시 텍스트 (선택)</label>

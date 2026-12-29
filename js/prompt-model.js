@@ -80,11 +80,11 @@
     const definitions = new Map();
     getAssetPhotoSlots(promptList).forEach(slot => {
       (slot?.another || []).forEach(item => {
-        const key = String(item.anotherKey || '').trim();
-        if (!key || definitions.has(key)) return;
-        definitions.set(key, {
-          id: String(item.id || '').trim(),
-          anotherKey: key,
+        const id = String(item.id || '').trim();
+        if (!id || definitions.has(id)) return;
+        definitions.set(id, {
+          id,
+          anotherKey: String(item.anotherKey || '').trim(),
           transitionText: String(item.transitionText || '').trim(),
         });
       });
@@ -98,7 +98,9 @@
     getAssetPhotoSlots(promptList).forEach(slot => {
       const current = Array.isArray(slot.another) ? slot.another : [];
       const synchronized = definitions.map(definition => {
-        const matches = current.filter(item => item.anotherKey === definition.anotherKey);
+        const matches = current.filter(item =>
+          item.id === definition.id || item.anotherKey === definition.anotherKey
+        );
         const existing = matches.find(item =>
           item.imageId || item.portraitImageId || item.imageData || item.portraitImageData
         ) || matches[0];
@@ -115,29 +117,29 @@
           media: Array.isArray(existing?.media) ? existing.media : [],
         };
       });
-      const unnamed = current.filter(item => !String(item.anotherKey || '').trim());
-      slot.another = [...synchronized, ...unnamed];
+      slot.another = synchronized;
     });
   }
 
   function synchronizeAnotherDefinition(promptList, definition) {
+    const id = String(definition?.id || '').trim();
+    if (!id) return;
     const key = String(definition?.anotherKey || '').trim();
-    if (!key) return;
     getAssetPhotoSlots(promptList).forEach(slot => {
       let found = false;
       slot.another = (Array.isArray(slot.another) ? slot.another : []).map(item => {
-        if (item.id !== definition.id && item.anotherKey !== key) return item;
+        if (item.id !== id) return item;
         found = true;
         return {
           ...item,
-          id: definition.id,
+          id,
           anotherKey: key,
           transitionText: String(definition.transitionText || '').trim(),
         };
       });
       if (!found) {
         slot.another.push({
-          id: definition.id,
+          id,
           anotherKey: key,
           transitionText: String(definition.transitionText || '').trim(),
           imageId: '',
