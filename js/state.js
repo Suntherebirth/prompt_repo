@@ -100,6 +100,7 @@
   let editingAssetAnotherVariantId = null;
   let isAssetAnotherEntryStage1Armed = false;
   let pendingAssetAnotherId = null;
+  let activeAssetTransitionText = '';
   let activeAssetTagFilter = '';
   let isAssetTagBrowserOpen = false;
   let editingAssetVariantPromptId = null;

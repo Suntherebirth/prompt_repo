@@ -38,6 +38,7 @@
     return {
       id,
       anotherKey: String(item.anotherKey || '').trim(),
+      transitionText: String(item.transitionText || '').trim(),
       imageId: String(item.imageId || '').trim(),
       imageData: sanitizeLocalMediaUrl(item.imageData, 'image'),
       imageName: String(item.imageName || '').trim(),

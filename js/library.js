@@ -38,6 +38,62 @@
     });
   }
 
+  function formatAssetTransitionLine(template, prompt) {
+    const rawName = String(prompt?.description || '').split('|')[0]?.trim() || prompt?.content || '';
+    const name = rawName.replace(/\s+/g, '');
+    return String(template || '').replace(/\[name\]/g, name).trim();
+  }
+
+  function showAssetTransitionDialog() {
+    const candidates = String(activeAssetTransitionText || '')
+      .split('|')
+      .map(item => item.trim())
+      .filter(Boolean);
+    if (!candidates.length) return;
+    const prompt = prompts.find(item => String(item.id) === String(activeAssetPromptId));
+    const selected = candidates[Math.floor(Math.random() * candidates.length)];
+    const detail = document.querySelector('.asset-management-detail');
+    if (!detail) return;
+    detail.querySelector('.asset-transition-dialog')?.remove();
+    const dialog = document.createElement('div');
+    dialog.className = 'asset-transition-dialog';
+    const renderedLine = formatAssetTransitionLine(selected, prompt);
+    const name = String(prompt?.description || '').split('|')[0]?.trim().replace(/\s+/g, '') || '';
+    const [leadingName, trailingText] = renderedLine.startsWith(name)
+      ? [name, renderedLine.slice(name.length)]
+      : ['', renderedLine];
+    dialog.innerHTML = `<div class="asset-transition-dialog-card"><p><span class="asset-transition-dialog-name">${esc(leadingName)}</span><span class="asset-transition-dialog-typing"></span></p></div>`;
+    dialog.addEventListener('click', event => {
+      event.stopPropagation();
+      if (event.target === dialog) dialog.remove();
+    });
+    document.addEventListener('click', hideAssetTransitionDialogFromOutside, { capture: true, once: true });
+    const imageRect = document.querySelector('.asset-management-detail-image')?.getBoundingClientRect();
+    const detailRect = detail.getBoundingClientRect();
+    if (imageRect) {
+      dialog.style.inset = 'auto';
+      dialog.style.left = `${imageRect.left - detailRect.left}px`;
+      dialog.style.top = `${imageRect.top - detailRect.top}px`;
+      dialog.style.width = `${imageRect.width}px`;
+      dialog.style.height = `${imageRect.height}px`;
+    }
+    detail.appendChild(dialog);
+    const typingTarget = dialog.querySelector('.asset-transition-dialog-typing');
+    let cursor = 0;
+    const typeNext = () => {
+      if (!typingTarget?.isConnected || cursor >= trailingText.length) return;
+      typingTarget.textContent += trailingText[cursor];
+      cursor += 1;
+      window.setTimeout(typeNext, trailingText[cursor - 1] === ' ' ? 10 : 28);
+    };
+    window.setTimeout(typeNext, 180);
+  }
+
+  function hideAssetTransitionDialogFromOutside(event) {
+    if (event.target.closest?.('.asset-transition-dialog-card')) return;
+    document.querySelector('.asset-transition-dialog')?.remove();
+  }
+
   function armAssetAnotherEntryStage1() {
     isAssetAnotherEntryStage1Armed = true;
     showToast('어나더 키 1차 해금');
@@ -56,20 +112,40 @@
     const next = items[(currentIndex + 1) % items.length];
     pendingAssetAnotherId = next.id;
     const ordinal = items.findIndex(item => item.id === next.id) + 1;
-    const name = String(prompt.description || '').split('|')[0]?.trim() || prompt.content || '이 에셋';
+    const rawName = String(prompt.description || '').split('|')[0]?.trim() || prompt.content || '이 에셋';
+    const name = rawName.replace(/\s+/g, '');
     const title = document.getElementById('asset-another-confirm-title');
-    if (title) title.textContent = `${name}의 ${next.anotherKey || `어나더 ${ordinal}`} 사진을 보시겠습니까?`;
+    if (title) title.textContent = `${name}${next.anotherKey || ''}`;
     const modal = document.getElementById('asset-another-confirm-modal');
     if (modal) modal.hidden = false;
   }
 
   function confirmOpenAssetAnother() {
     if (!pendingAssetAnotherId) return;
+    const detailImage = document.querySelector('.asset-management-detail-image');
+    const overlay = document.getElementById('asset-another-confirm-modal');
+    detailImage?.classList.add('is-another-transitioning');
+    overlay?.classList.add('is-confirming');
     activeAssetAnotherId = pendingAssetAnotherId;
+    const prompt = prompts.find(item => String(item.id) === String(activeAssetPromptId));
+    const another = prompt ? getAssetConceptAnotherItems(prompt, activeAssetVariantId)
+      .find(item => item.id === activeAssetAnotherId) : null;
+    activeAssetTransitionText = another?.transitionText || '';
     pendingAssetAnotherId = null;
-    const modal = document.getElementById('asset-another-confirm-modal');
-    if (modal) modal.hidden = true;
-    renderAssetManagement();
+    window.setTimeout(() => {
+      const nextDetailImage = document.querySelector('.asset-management-detail-image');
+      const nextOverlay = document.getElementById('asset-another-confirm-modal');
+      if (nextOverlay) nextOverlay.hidden = true;
+      renderAssetManagement();
+      showAssetTransitionDialog();
+      requestAnimationFrame(() => {
+        nextDetailImage?.classList.remove('is-another-transitioning');
+        document.querySelector('.asset-management-detail-image')?.classList.add('is-another-revealed');
+        window.setTimeout(() => {
+          document.querySelector('.asset-management-detail-image')?.classList.remove('is-another-revealed');
+        }, 1100);
+      });
+    }, 260);
   }
 
   function getActiveAssetImageItem(prompt) {
@@ -113,6 +189,7 @@
     editingAssetAnotherPromptId = promptId;
     editingAssetAnotherVariantId = variantId;
     document.getElementById('asset-another-key').value = '';
+    document.getElementById('asset-another-transition-text').value = '';
     document.getElementById('asset-another-portrait-file').value = '';
     document.getElementById('asset-another-landscape-file').value = '';
     document.getElementById('asset-another-modal')?.classList.add('open');
@@ -131,6 +208,7 @@
   async function saveAssetAnother() {
     const prompt = prompts.find(item => String(item.id) === String(editingAssetAnotherPromptId));
     const anotherKey = document.getElementById('asset-another-key')?.value.trim() || '';
+    const transitionText = document.getElementById('asset-another-transition-text')?.value.trim() || '';
     const portraitFile = document.getElementById('asset-another-portrait-file')?.files?.[0];
     const landscapeFile = document.getElementById('asset-another-landscape-file')?.files?.[0];
     if (!prompt) return;
@@ -150,6 +228,7 @@
       const another = {
         id: uid(),
         anotherKey,
+        transitionText,
         imageId,
         imageData: '',
         imageName: imageId ? landscapeFile.name : '',
@@ -397,12 +476,15 @@
           const item = variant.id === 'base'
             ? activePrompt
             : (Array.isArray(activePrompt.variants) ? activePrompt.variants.find(entry => entry.id === variant.id) : null);
+          const displayItem = variant.id === activeAssetVariantId && activeAssetAnotherId
+            ? ((item?.another || []).find(another => another.id === activeAssetAnotherId) || item)
+            : item;
           return {
             ...variant,
             orientation: assetImageOrientation,
-            hasImage: !!item && promptHasOrientationImage(item, assetImageOrientation),
-            src: item && promptHasOrientationImage(item, assetImageOrientation)
-              ? getPromptImageSource(item, assetImageOrientation)
+            hasImage: !!displayItem && promptHasOrientationImage(displayItem, assetImageOrientation),
+            src: displayItem && promptHasOrientationImage(displayItem, assetImageOrientation)
+              ? getPromptImageSource(displayItem, assetImageOrientation)
               : '',
           };
         });
@@ -441,6 +523,7 @@
                         ? '이미지 로딩 중'
                         : '<span class="asset-management-missing-mark" aria-label="미수집 컨셉">?</span>'}</span>`}
                     <span>${esc(variation.label)}</span>
+                    <span class="asset-concept-another-hotspot" data-prompt-id="${esc(activePrompt.id)}" data-variant-id="${esc(variation.id)}" aria-label="${esc(variation.label)} 어나더 추가"></span>
                   </button>
                 `).join('')}
               </div>
@@ -521,7 +604,14 @@
         }
       });
       view.querySelectorAll('.asset-management-variation-card').forEach(card => {
-        card.addEventListener('click', () => {
+        card.addEventListener('click', event => {
+          const rect = card.getBoundingClientRect();
+          if (event.clientX >= rect.left + rect.width * 0.72) {
+            event.preventDefault();
+            event.stopPropagation();
+            openAssetAnotherModal(activePrompt.id, card.dataset.variantId);
+            return;
+          }
           if (card.dataset.missingConcept === '1') {
             openAssetVariantUploadModal(activePrompt.id, card.dataset.variantId);
             return;

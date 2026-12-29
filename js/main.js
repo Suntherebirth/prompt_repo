@@ -69,9 +69,15 @@
       }
       if (document.getElementById('asset-media-modal')?.classList.contains('open')) {
         closeAssetMediaModal();
+        return;
+      }
+      if (document.getElementById('asset-another-modal')?.classList.contains('open')) {
         closeAssetAnotherModal();
-        const anotherConfirm = document.getElementById('asset-another-confirm-modal');
-        if (anotherConfirm) anotherConfirm.hidden = true;
+        return;
+      }
+      const anotherConfirm = document.getElementById('asset-another-confirm-modal');
+      if (anotherConfirm && !anotherConfirm.hidden) {
+        anotherConfirm.hidden = true;
         pendingAssetAnotherId = null;
         return;
       }
