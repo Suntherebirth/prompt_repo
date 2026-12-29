@@ -1475,9 +1475,21 @@
 
   function openAssetMediaManagerModal() {
     closeSettingsDrawer();
+    const detailPrompt = activeAssetPromptId
+      ? prompts.find(item => String(item.id) === String(activeAssetPromptId))
+      : null;
+    if (detailPrompt) {
+      selectedAssetManagerPromptId = detailPrompt.id;
+      const search = document.getElementById('asset-media-manager-search');
+      if (search) search.value = '';
+    }
     selectedAssetManagerPromptId = selectedAssetManagerPromptId || prompts[0]?.id || null;
     document.getElementById('asset-media-manager-modal')?.classList.add('open');
     renderAssetMediaManagerList();
+    if (detailPrompt) {
+      document.querySelector('#asset-media-manager-list .asset-media-manager-person.active')
+        ?.scrollIntoView({ block: 'nearest' });
+    }
     document.getElementById('asset-media-manager-search')?.focus();
   }
 
