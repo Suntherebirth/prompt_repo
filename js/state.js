@@ -126,6 +126,7 @@
   let activeAssetMediaKey = '';
   let activeAssetMediaElement = null;
   let failedAssetImageIds = new Set();
+  let assetAnotherGridCrossfadeTimer = null;
   let activeAssetMediaRequestId = 0;
   const lastAssetMediaSelection = new Map();
   let imageViewerScale = 1;

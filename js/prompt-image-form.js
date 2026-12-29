@@ -313,26 +313,27 @@
     if (saveButton) saveButton.textContent = '적용';
   }
 
-  function getPromptImageSource(prompt, forceOrientation) {
-    if (!prompt) return '';
-    const preferPortrait = forceOrientation ? forceOrientation === 'portrait' : true;
-    const imageDataCandidates = preferPortrait
-      ? [prompt.portraitImageData, prompt.imageData]
-      : [prompt.imageData, prompt.portraitImageData];
-    for (const imageData of imageDataCandidates) {
-      const safeSource = sanitizeLocalMediaUrl(imageData, 'image');
-      if (safeSource) return safeSource;
+  // 선호 방향에 이미지가 등록돼 있으면 그 방향만 사용하고, 선호 방향 자체가 비어 있을 때만 반대 방향으로 대체한다.
+  // 선호 방향이 아직 로딩 전이라고 반대 방향 캐시를 보여주면 로딩 요청이 생략되어 이미지가 고정된다.
+  function getPromptImageSlot(prompt, forceOrientation) {
+    const emptySlot = { orientation: '', imageData: '', imageId: '' };
+    if (!prompt) return emptySlot;
+    const preferred = forceOrientation === 'landscape' ? 'landscape' : 'portrait';
+    const order = preferred === 'portrait' ? ['portrait', 'landscape'] : ['landscape', 'portrait'];
+    for (const orientation of order) {
+      const isPortrait = orientation === 'portrait';
+      const imageData = (isPortrait ? prompt.portraitImageData : prompt.imageData) || '';
+      const imageId = (isPortrait ? prompt.portraitImageId : prompt.imageId) || '';
+      if (imageData || imageId) return { orientation, imageData, imageId };
     }
+    return emptySlot;
+  }
 
-    const imageIdCandidates = preferPortrait
-      ? [prompt.portraitImageId, prompt.imageId]
-      : [prompt.imageId, prompt.portraitImageId];
-    for (const imageId of imageIdCandidates) {
-      if (!imageId) continue;
-      const cached = promptImageUrlCache.get(imageId);
-      if (cached) return cached;
-    }
-    return '';
+  function getPromptImageSource(prompt, forceOrientation) {
+    const slot = getPromptImageSlot(prompt, forceOrientation);
+    const safeSource = sanitizeLocalMediaUrl(slot.imageData, 'image');
+    if (safeSource) return safeSource;
+    return slot.imageId ? (promptImageUrlCache.get(slot.imageId) || '') : '';
   }
 
   // fallback 없이 해당 방향 전용 필드(id 또는 data)가 실제로 존재하는지만 확인한다.
@@ -346,9 +347,7 @@
   function getPromptActiveImageMeta(prompt, forceOrientation) {
     if (!prompt) return { imageId: '', alt: '' };
     const preferPortrait = forceOrientation ? forceOrientation === 'portrait' : true;
-    const imageId = preferPortrait
-      ? (prompt.portraitImageId || prompt.imageId || '')
-      : (prompt.imageId || prompt.portraitImageId || '');
+    const { imageId } = getPromptImageSlot(prompt, forceOrientation);
     const imageName = preferPortrait
       ? (prompt.portraitImageName || prompt.imageName || '')
       : (prompt.imageName || prompt.portraitImageName || '');
@@ -362,6 +361,8 @@
     if (!promptId || !url) return;
 
     document.querySelectorAll('.preview-tag-image-card, .custom-combo-image-tile[data-composed-id]').forEach((card) => {
+      // 에셋 카드는 컨셉·어나더·방향별 이미지를 직접 로드해 다시 그리므로, 프롬프트 기본 이미지 URL로 덮어쓰지 않는다.
+      if (card.closest('#asset-management-view')) return;
       const cardId = card.dataset.promptId || card.dataset.composedId;
       if (String(cardId) !== String(promptId)) return;
       const flipShell = card.querySelector('.composed-card-edit-flip');
@@ -409,13 +410,7 @@
 
   function queuePromptImageLoad(prompt, forceOrientation) {
     if (!prompt) return;
-    const preferPortrait = forceOrientation ? forceOrientation === 'portrait' : true;
-    const preferredImageId = preferPortrait
-      ? (prompt.portraitImageId || prompt.imageId || '')
-      : (prompt.imageId || prompt.portraitImageId || '');
-    const preferredImageData = preferPortrait
-      ? (prompt.portraitImageData || prompt.imageData || '')
-      : (prompt.imageData || prompt.portraitImageData || '');
+    const { imageId: preferredImageId, imageData: preferredImageData } = getPromptImageSlot(prompt, forceOrientation);
     if (!preferredImageId || preferredImageData || promptImageUrlCache.has(preferredImageId)) return;
 
     getPromptImageObjectUrl(preferredImageId)

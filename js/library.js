@@ -491,12 +491,15 @@
     const view = document.getElementById('asset-management-view');
     const previousImages = new Map(
       [...(view?.querySelectorAll('.asset-management-card') || [])]
-        .map(card => [card.dataset.promptId, card.querySelector('img')?.src || ''])
+        .map(card => [card.dataset.promptId, card.querySelector('img:not(.asset-management-card-crossfade-previous)')?.src || ''])
         .filter(([, src]) => !!src)
     );
+    window.clearTimeout(assetAnotherGridCrossfadeTimer);
     renderAssetManagement();
     renderLibraryHeader();
     if (!view) return;
+    view.classList.remove('is-another-grid-crossfading');
+    void view.offsetWidth;
     view.classList.add('is-another-grid-crossfading');
     view.querySelectorAll('.asset-management-card').forEach(card => {
       const previousSrc = previousImages.get(card.dataset.promptId);
@@ -507,7 +510,8 @@
       previousImage.alt = '';
       card.prepend(previousImage);
     });
-    window.setTimeout(() => {
+    assetAnotherGridCrossfadeTimer = window.setTimeout(() => {
+      assetAnotherGridCrossfadeTimer = null;
       view.classList.remove('is-another-grid-crossfading');
       view.querySelectorAll('.asset-management-card-crossfade-previous').forEach(image => image.remove());
     }, 380);
@@ -907,10 +911,7 @@
 
   async function loadAssetImageItem(item, orientation) {
     if (!item) return false;
-    const preferPortrait = orientation === 'portrait';
-    const imageId = preferPortrait
-      ? (item.portraitImageId || item.imageId || '')
-      : (item.imageId || item.portraitImageId || '');
+    const { imageId } = getPromptImageSlot(item, orientation);
     if (!imageId || promptImageUrlCache.has(imageId)) return promptImageUrlCache.has(imageId);
     const loaded = !!(await getPromptImageObjectUrl(imageId));
     if (!loaded) failedAssetImageIds.add(imageId);
@@ -918,10 +919,7 @@
   }
 
   function hasFailedAssetImage(item, orientation) {
-    const preferPortrait = orientation === 'portrait';
-    const imageId = preferPortrait
-      ? (item?.portraitImageId || item?.imageId || '')
-      : (item?.imageId || item?.portraitImageId || '');
+    const { imageId } = getPromptImageSlot(item, orientation);
     return !!imageId && failedAssetImageIds.has(imageId);
   }
 
