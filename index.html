@@ -28,7 +28,6 @@
   </h1>
   <div class="header-right">
     <span id="private-entry-stage1-indicator" class="private-entry-stage1-indicator" aria-hidden="true"></span>
-    <button id="workspace-asset-media-toggle" class="workspace-asset-media-toggle" type="button" onclick="toggleAssetGridMediaPlayback()" aria-label="에셋 목록 미디어 재생" aria-pressed="false" title="에셋 목록 미디어 재생" hidden></button>
     <button class="workspace-sort-toggle workspace-tag-toggle" id="workspace-tag-toggle" type="button" onclick="toggleAssetTagBrowser()" hidden>태그</button>
     <button class="workspace-sort-toggle" id="workspace-sort-toggle" type="button" onclick="toggleAssetSortOrder()" hidden>출생순</button>
     <button id="settings-trigger-btn" class="settings-trigger-btn" type="button" aria-label="설정 열기" aria-haspopup="dialog" aria-expanded="false" onclick="toggleSettingsDrawer()">
@@ -467,6 +466,13 @@
       </section>
       <section class="asset-settings-group" aria-labelledby="asset-settings-playback-title">
         <h3 id="asset-settings-playback-title">미디어 재생</h3>
+        <button class="asset-settings-row asset-settings-switch-row" id="asset-grid-media-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="asset-grid-media-title" aria-describedby="asset-grid-media-description" onclick="toggleAssetGridMediaPlayback()">
+          <span class="asset-settings-copy">
+            <strong id="asset-grid-media-title">목록에서 미디어 자동 재생</strong>
+            <span id="asset-grid-media-description">화면에 보이는 카드의 GIF와 동영상을 무음으로 재생합니다.</span>
+          </span>
+          <span class="asset-settings-switch" aria-hidden="true"></span>
+        </button>
         <button class="asset-settings-row asset-settings-switch-row" id="asset-media-muted-toggle-btn" type="button" role="switch" aria-checked="false" onclick="toggleAssetMediaMuted()">
           <span class="asset-settings-copy"><strong>음소거</strong></span>
           <span class="asset-settings-switch" aria-hidden="true"></span>

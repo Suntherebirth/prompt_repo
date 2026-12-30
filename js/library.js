@@ -360,7 +360,6 @@
     const workspaceTitle = document.getElementById('workspace-title-btn');
     const workspaceSortToggle = document.getElementById('workspace-sort-toggle');
     const workspaceTagToggle = document.getElementById('workspace-tag-toggle');
-    const workspaceAssetMediaToggle = document.getElementById('workspace-asset-media-toggle');
     const workspaceModeToggle = document.getElementById('workspace-mode-toggle');
     const workspaceVariantToggle = document.getElementById('workspace-variant-toggle');
     const workspaceAnotherToggle = document.getElementById('workspace-another-toggle');
@@ -396,13 +395,6 @@
       const nextSort = activePromptTagSort === 'birth' ? '이름순' : activePromptTagSort === 'name' ? '신장순' : '출생순';
       workspaceSortToggle.title = `다음 정렬: ${nextSort}`;
       workspaceSortToggle.classList.toggle('is-changing', shouldAnimatePromptTagSort);
-    }
-    if (workspaceAssetMediaToggle) {
-      workspaceAssetMediaToggle.hidden = !isAssetTab;
-      workspaceAssetMediaToggle.setAttribute('aria-pressed', isAssetGridMediaPlaybackEnabled ? 'true' : 'false');
-      workspaceAssetMediaToggle.title = isAssetGridMediaPlaybackEnabled
-        ? '에셋 목록 미디어 재생 중지'
-        : '에셋 목록 미디어 재생';
     }
     if (workspaceTagToggle) {
       workspaceTagToggle.hidden = !isAssetTab;
@@ -1293,6 +1285,7 @@
     if (leftPanelTab !== 'asset' || activeAssetPromptId) return;
     isAssetGridMediaPlaybackEnabled = !isAssetGridMediaPlaybackEnabled;
     stopAssetGridMediaPlayback();
+    renderAssetMediaPlaybackSettings();
     renderLibraryHeader();
     if (isAssetGridMediaPlaybackEnabled) syncAssetGridMediaPlayback();
   }

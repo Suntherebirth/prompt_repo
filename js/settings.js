@@ -61,7 +61,10 @@
     if (title) title.textContent = isAssetSettings ? '에셋 관리 설정' : '설정';
     if (workspaceView) workspaceView.hidden = isAssetSettings;
     if (assetView) assetView.hidden = !isAssetSettings;
-    if (isAssetSettings && isSettingsDrawerOpen) renderAssetSettingsEditSelect();
+    if (isAssetSettings && isSettingsDrawerOpen) {
+      renderAssetSettingsEditSelect();
+      renderAssetMediaPlaybackSettings();
+    }
     drawer.classList.toggle('is-asset-settings', isAssetSettings);
     drawer.classList.toggle('open', isSettingsDrawerOpen);
     trigger.classList.toggle('active', isSettingsDrawerOpen);
@@ -429,6 +432,7 @@
   }
 
   function renderAssetMediaPlaybackSettings() {
+    document.getElementById('asset-grid-media-toggle')?.setAttribute('aria-checked', String(isAssetGridMediaPlaybackEnabled));
     document.getElementById('asset-media-muted-toggle-btn')?.setAttribute('aria-checked', String(isAssetMediaMuted));
     document.querySelectorAll('[data-asset-playback-mode]').forEach(button => {
       const isActive = button.dataset.assetPlaybackMode === assetMediaPlaybackMode;
