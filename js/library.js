@@ -606,8 +606,8 @@
     const view = document.getElementById('asset-management-view');
     const previousImages = new Map(
       [...(view?.querySelectorAll('.asset-management-card') || [])]
-        .map(card => [card.dataset.promptId, card.querySelector('img:not(.asset-management-card-crossfade-previous)')?.src || ''])
-        .filter(([, src]) => !!src)
+        .map(card => [card.dataset.promptId, captureAssetImageLayer(getAssetCardPhotoContainer(card))])
+        .filter(([, layer]) => !!layer)
     );
     window.clearTimeout(assetAnotherGridCrossfadeTimer);
     renderAssetManagement();
@@ -617,13 +617,9 @@
     void view.offsetWidth;
     view.classList.add('is-another-grid-crossfading');
     view.querySelectorAll('.asset-management-card').forEach(card => {
-      const previousSrc = previousImages.get(card.dataset.promptId);
-      if (!previousSrc) return;
-      const previousImage = document.createElement('img');
-      previousImage.className = 'asset-management-card-crossfade-previous';
-      previousImage.src = previousSrc;
-      previousImage.alt = '';
-      getAssetCardPhotoContainer(card).prepend(previousImage);
+      const previousLayer = previousImages.get(card.dataset.promptId);
+      if (!previousLayer) return;
+      getAssetCardPhotoContainer(card).prepend(createAssetPreviousImageLayer(previousLayer, 'asset-management-card-crossfade-previous'));
     });
     assetAnotherGridCrossfadeTimer = window.setTimeout(() => {
       assetAnotherGridCrossfadeTimer = null;
@@ -695,8 +691,30 @@
     return card?.querySelector(':scope > .asset-management-card-photo') || card;
   }
 
+  function getAssetCurrentImage(container) {
+    return container?.querySelector(':scope > img:not(.asset-concept-wipe-previous):not(.asset-management-card-crossfade-previous):not(.asset-management-live-media), :scope > .asset-crop-image-frame:not(.asset-concept-wipe-previous):not(.asset-management-card-crossfade-previous) > img') || null;
+  }
+
   function getAssetCurrentImageSrc(container) {
-    return container?.querySelector(':scope > img:not(.asset-concept-wipe-previous):not(.asset-management-card-crossfade-previous):not(.asset-management-live-media), :scope > .asset-crop-image-frame > img')?.src || '';
+    return getAssetCurrentImage(container)?.src || '';
+  }
+
+  // 전환용 이전 사진은 src만이 아니라 크롭 스타일까지 함께 기억해야 원본이 잠깐 비치지 않는다.
+  function captureAssetImageLayer(container) {
+    const image = getAssetCurrentImage(container);
+    return image?.src ? { src: image.src, style: image.getAttribute('style') || '' } : null;
+  }
+
+  function createAssetPreviousImageLayer(layer, className) {
+    const frame = document.createElement('span');
+    frame.className = `asset-crop-image-frame ${className}`;
+    frame.setAttribute('aria-hidden', 'true');
+    const image = document.createElement('img');
+    image.src = layer.src;
+    image.alt = '';
+    if (layer.style) image.setAttribute('style', layer.style);
+    frame.append(image);
+    return frame;
   }
 
   function captureAssetImageSnapshot() {
@@ -704,8 +722,8 @@
     if (!view || leftPanelTab !== 'asset') return null;
     return {
       cards: new Map([...view.querySelectorAll('.asset-management-card')]
-        .map(card => [card.dataset.promptId, getAssetCurrentImageSrc(getAssetCardPhotoContainer(card))])),
-      detail: getAssetCurrentImageSrc(view.querySelector('.asset-management-detail-image')),
+        .map(card => [card.dataset.promptId, captureAssetImageLayer(getAssetCardPhotoContainer(card))])),
+      detail: captureAssetImageLayer(view.querySelector('.asset-management-detail-image')),
     };
   }
 
@@ -721,15 +739,11 @@
         .map(card => [getAssetCardPhotoContainer(card), snapshot.cards.get(card.dataset.promptId)]),
       [view.querySelector('.asset-management-detail-image'), snapshot.detail],
     ].filter(([container]) => !!container);
-    targets.forEach(([container, previousSrc], index) => {
+    targets.forEach(([container, previousLayer], index) => {
       container.style.setProperty('--asset-concept-wipe-delay', `${Math.min(index, 12) * 28}ms`);
-      if (!previousSrc || previousSrc === getAssetCurrentImageSrc(container)) return;
-      const previousImage = document.createElement('img');
-      previousImage.className = 'asset-concept-wipe-previous';
-      previousImage.src = previousSrc;
-      previousImage.alt = '';
-      previousImage.setAttribute('aria-hidden', 'true');
-      container.append(previousImage);
+      const currentLayer = captureAssetImageLayer(container);
+      if (!previousLayer || (previousLayer.src === currentLayer?.src && previousLayer.style === currentLayer?.style)) return;
+      container.append(createAssetPreviousImageLayer(previousLayer, 'asset-concept-wipe-previous'));
     });
     view.classList.remove('is-concept-wiping');
     void view.offsetWidth;

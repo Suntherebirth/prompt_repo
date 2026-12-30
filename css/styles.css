@@ -671,7 +671,7 @@
 
     .asset-management-view.is-concept-wiping .asset-management-card > img:not(.asset-concept-wipe-previous),
     .asset-management-view.is-concept-wiping .asset-management-card > .empty-state,
-    .asset-management-view.is-concept-wiping .asset-management-card-photo > .asset-crop-image-frame,
+    .asset-management-view.is-concept-wiping .asset-management-card-photo > .asset-crop-image-frame:not(.asset-concept-wipe-previous),
     .asset-management-view.is-concept-wiping .asset-management-card-photo > .empty-state {
       animation: assetConceptWipeEnter .52s var(--asset-concept-wipe-delay, 0ms) cubic-bezier(.22, 1, .36, 1) backwards;
     }
@@ -739,7 +739,7 @@
     }
 
     .asset-management-view.is-another-grid-crossfading .asset-management-card > img:not(.asset-management-card-crossfade-previous),
-    .asset-management-view.is-another-grid-crossfading .asset-management-card-photo > .asset-crop-image-frame,
+    .asset-management-view.is-another-grid-crossfading .asset-management-card-photo > .asset-crop-image-frame:not(.asset-management-card-crossfade-previous),
     .asset-management-view.is-another-grid-crossfading .asset-management-card .empty-state {
       animation: assetAnotherGridEnter .36s cubic-bezier(.22, .61, .36, 1) both;
     }
@@ -885,7 +885,7 @@
 
     .asset-management-card-icon {
       display: flex;
-      width: clamp(132px, 52%, 200px);
+      width: min(78%, 280px);
       height: auto;
       aspect-ratio: 1;
       flex: 0 0 auto;
