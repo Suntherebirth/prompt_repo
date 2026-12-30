@@ -458,6 +458,7 @@
     const contentInput = document.getElementById('input-content');
     const tagsInput = document.getElementById('input-tags');
     const descriptionInput = document.getElementById('input-description');
+    const irpInput = document.getElementById('input-irp');
     const privateInput = document.getElementById('input-is-private');
     if (!mainSelect || !subSelect || !contentInput || !prompt) return;
 

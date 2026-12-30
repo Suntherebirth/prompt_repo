@@ -61,6 +61,7 @@
     if (title) title.textContent = isAssetSettings ? '에셋 관리 설정' : '설정';
     if (workspaceView) workspaceView.hidden = isAssetSettings;
     if (assetView) assetView.hidden = !isAssetSettings;
+    if (isAssetSettings && isSettingsDrawerOpen) renderAssetSettingsEditSelect();
     drawer.classList.toggle('is-asset-settings', isAssetSettings);
     drawer.classList.toggle('open', isSettingsDrawerOpen);
     trigger.classList.toggle('active', isSettingsDrawerOpen);

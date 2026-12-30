@@ -1630,6 +1630,79 @@
     `;
   }
 
+  // 에셋 관리 설정에서 프롬프트 저장소와 같은 추가/편집 모달을 연다. 분류 선택은 핵심 분류로만 제한한다.
+  function getAssetPromptFormDefaultCategory() {
+    const cores = getCoreSubCategorySelections();
+    const detailPrompt = prompts.find(item => String(item.id) === String(activeAssetPromptId));
+    return cores.find(item => detailPrompt
+      && item.mainCategory === detailPrompt.mainCategory
+      && item.subCategory === detailPrompt.subCategory) || cores[0] || null;
+  }
+
+  function openAssetPromptAddModal() {
+    const category = getAssetPromptFormDefaultCategory();
+    if (!category) {
+      showToast('핵심 분류가 없습니다. 프롬프트 저장소에서 핵심 분류를 먼저 지정하세요');
+      return;
+    }
+    closeSettingsDrawer();
+    isAssetPromptFormMode = true;
+    openAddPromptModal();
+    document.getElementById('input-main-category').value = category.mainCategory;
+    renderSubCategorySelect();
+    document.getElementById('input-sub-category').value = category.subCategory;
+    renderPromptDescriptionField();
+    syncPromptPrivateInput({ restoreManual: false });
+    setPromptImageEditOrientation(assetImageOrientation);
+    // 프로필 IRP는 모든 핵심 에셋이 공유하므로, 빈 칸으로 저장해 기존 값을 지우지 않도록 미리 채운다.
+    const irpInput = document.getElementById('input-irp');
+    const sharedIrp = prompts.find(item => isSubCategoryCoreEnabled(item.mainCategory, item.subCategory) && item.irp)?.irp || '';
+    if (irpInput) irpInput.value = sharedIrp;
+    const title = document.getElementById('add-prompt-title');
+    if (title) title.textContent = '새 에셋 추가';
+  }
+
+  async function openAssetPromptEditModal(promptId) {
+    const prompt = prompts.find(item => String(item.id) === String(promptId));
+    if (!prompt || !isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)) {
+      showToast('수정할 에셋을 선택하세요');
+      return;
+    }
+    closeSettingsDrawer();
+    isAssetPromptFormMode = true;
+    await openEditPromptModal(prompt.id);
+    setPromptImageEditOrientation(assetImageOrientation);
+    const title = document.getElementById('add-prompt-title');
+    if (title) title.textContent = '에셋 편집';
+  }
+
+  function renderAssetSettingsEditSelect() {
+    const select = document.getElementById('asset-settings-edit-select');
+    if (!select) return;
+    const assets = getVisibleCoreAssetPrompts();
+    const cores = getCoreSubCategorySelections();
+    const current = select.value;
+    select.innerHTML = '';
+    if (!assets.length) {
+      appendSelectOption(select, '', '수정할 에셋이 없습니다');
+      select.disabled = true;
+      return;
+    }
+    select.disabled = false;
+    cores.forEach(({ mainCategory, subCategory }) => {
+      const items = assets.filter(item => item.mainCategory === mainCategory && item.subCategory === subCategory);
+      if (!items.length) return;
+      const parent = cores.length > 1 ? document.createElement('optgroup') : select;
+      if (parent !== select) {
+        parent.label = `${mainCategory} › ${subCategory}`;
+        select.appendChild(parent);
+      }
+      items.forEach(item => appendSelectOption(parent, item.id, item.content || item.imageName || '이름 없는 에셋'));
+    });
+    const preferred = [activeAssetPromptId, current].find(id => id && assets.some(item => String(item.id) === String(id)));
+    if (preferred) select.value = String(preferred);
+  }
+
   function openAssetMediaManagerModal() {
     closeSettingsDrawer();
     const detailPrompt = activeAssetPromptId

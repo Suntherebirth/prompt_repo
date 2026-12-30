@@ -255,13 +255,15 @@
 
   function renderMainCategorySelect() {
     const select = document.getElementById('input-main-category');
-    const categories = getMainCategories();
+    const categories = isAssetPromptFormMode
+      ? uniqueInOrder(getCoreSubCategorySelections().map(item => item.mainCategory))
+      : getMainCategories();
     const current = select.value;
 
     select.innerHTML = '';
     appendSelectOption(select, '', '1단계: 대분류 선택');
     categories.forEach(category => appendSelectOption(select, category, category));
-    appendSelectOption(select, '__new__', '＋ 새 대분류 추가');
+    if (!isAssetPromptFormMode) appendSelectOption(select, '__new__', '＋ 새 대분류 추가');
 
     if (current && categories.includes(current)) {
       select.value = current;
@@ -272,7 +274,13 @@
     const mainSelect = document.getElementById('input-main-category');
     const select = document.getElementById('input-sub-category');
     const mainCategory = mainSelect.value ? mainSelect.value : '';
-    const categories = mainCategory ? getSubCategories(mainCategory) : [];
+    const categories = !mainCategory
+      ? []
+      : isAssetPromptFormMode
+        ? getCoreSubCategorySelections()
+          .filter(item => item.mainCategory === mainCategory)
+          .map(item => item.subCategory)
+        : getSubCategories(mainCategory);
     const current = select.value;
 
     select.innerHTML = '';
@@ -280,12 +288,14 @@
 
     if (mainCategory) {
       categories.forEach(category => appendSelectOption(select, category, category));
-      if (categories.length === 0) {
-        appendSelectOption(select, '기타', '기타');
+      if (!isAssetPromptFormMode) {
+        if (categories.length === 0) {
+          appendSelectOption(select, '기타', '기타');
+        }
+        appendSelectOption(select, '__new__', '＋ 새 중분류 추가');
       }
-      appendSelectOption(select, '__new__', '＋ 새 중분류 추가');
       select.disabled = false;
-      if (current && [...categories, '기타'].includes(current)) {
+      if (current && [...categories, ...(isAssetPromptFormMode ? [] : ['기타'])].includes(current)) {
         select.value = current;
       }
     } else {
@@ -713,6 +723,7 @@
     resetPromptFormToAdd();
     editingPromptImageData = '';
     editingPromptPortraitImageData = '';
+    isAssetPromptFormMode = false;
   }
 
   function handleAddPromptModalBackdrop(e) {

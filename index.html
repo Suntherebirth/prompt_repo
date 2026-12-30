@@ -406,6 +406,25 @@
         </span>
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
       </button>
+      <section class="asset-settings-group" aria-labelledby="asset-settings-asset-title">
+        <h3 id="asset-settings-asset-title">에셋</h3>
+        <button class="asset-settings-row asset-settings-switch-row" type="button" onclick="openAssetPromptAddModal()">
+          <span class="asset-settings-copy">
+            <strong>새 에셋 추가</strong>
+            <span>핵심 분류에 에셋을 추가합니다.</span>
+          </span>
+          <span class="asset-settings-row-icon" aria-hidden="true">+</span>
+        </button>
+        <div class="asset-settings-row">
+          <div class="asset-settings-copy">
+            <strong id="asset-settings-edit-title">에셋 수정</strong>
+          </div>
+          <div class="asset-settings-edit">
+            <select id="asset-settings-edit-select" aria-labelledby="asset-settings-edit-title"></select>
+            <button class="settings-level-btn" type="button" onclick="openAssetPromptEditModal(document.getElementById('asset-settings-edit-select').value)">수정</button>
+          </div>
+        </div>
+      </section>
       <section class="asset-settings-group" aria-labelledby="asset-settings-display-title">
         <h3 id="asset-settings-display-title">화면 보기</h3>
         <div class="asset-settings-row">

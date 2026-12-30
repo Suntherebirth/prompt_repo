@@ -132,6 +132,7 @@
   let assetConceptWipeTimer = null;
   let assetOrientationTransitionTimer = null;
   let skipAssetDetailEnterAnimation = false;
+  let isAssetPromptFormMode = false;
   let activeAssetMediaRequestId = 0;
   const lastAssetMediaSelection = new Map();
   let imageViewerScale = 1;
