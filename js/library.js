@@ -269,7 +269,28 @@
     showToast('어나더를 삭제했습니다');
   }
 
-  function openAssetAnotherModal(promptId, variantId, anotherId = null) {
+  async function renderAssetModalImagePreviews(prefix, item) {
+    for (const orientation of ['portrait', 'landscape']) {
+      const target = document.getElementById(`${prefix}-${orientation}-preview`);
+      if (!target) continue;
+      target.innerHTML = '';
+      if (!promptHasOrientationImage(item, orientation)) continue;
+      const slot = getPromptImageSlot(item, orientation);
+      let src = getPromptImageSource(item, orientation);
+      if (!src && slot.imageId) src = await getPromptImageObjectUrl(slot.imageId);
+      if (!src) {
+        target.innerHTML = '<span>현재 이미지를 불러오지 못했습니다.</span>';
+        continue;
+      }
+      const fileName = orientation === 'portrait' ? item?.portraitImageName : item?.imageName;
+      target.innerHTML = `
+        <img src="${esc(src)}" alt="${esc(fileName || `${orientation === 'portrait' ? '세로' : '가로'} 이미지 현재 값`)}" />
+        <span>현재 이미지${fileName ? ` · ${esc(fileName)}` : ''}. 새 파일을 선택하면 이 이미지가 교체됩니다.</span>
+      `;
+    }
+  }
+
+  async function openAssetAnotherModal(promptId, variantId, anotherId = null) {
     editingAssetAnotherPromptId = promptId;
     editingAssetAnotherVariantId = variantId;
     editingAssetAnotherId = anotherId;
@@ -287,6 +308,7 @@
     updateAssetImageUploadFields('asset-another', getAssetVariantOrientation(variantId));
     document.getElementById('asset-another-modal-title').textContent = another ? '어나더 수정' : '어나더 사진 추가';
     document.querySelector('#asset-another-modal .modal-actions .btn-primary').textContent = another ? '어나더 수정' : '어나더 추가';
+    await renderAssetModalImagePreviews('asset-another', another);
     document.getElementById('asset-another-modal')?.classList.add('open');
   }
 
@@ -670,7 +692,7 @@
   }
 
   function getAssetCurrentImageSrc(container) {
-    return container?.querySelector(':scope > img:not(.asset-concept-wipe-previous):not(.asset-management-card-crossfade-previous):not(.asset-management-live-media)')?.src || '';
+    return container?.querySelector(':scope > img:not(.asset-concept-wipe-previous):not(.asset-management-card-crossfade-previous):not(.asset-management-live-media), :scope > .asset-crop-image-frame > img')?.src || '';
   }
 
   function captureAssetImageSnapshot() {
@@ -1007,11 +1029,11 @@
                 ${variations.map(variation => `
                   <button class="asset-management-variation-card${detailVariantId === variation.id ? ' active' : ''}" type="button" data-variant-id="${esc(variation.id)}" data-orientation="${assetImageOrientation}" ${variation.hasImage ? '' : 'data-missing-concept="1"'}>
                     ${variation.src
-                      ? `<img src="${esc(variation.src)}" alt="${esc(variation.label)}" style="${getPromptImageCropStyle(variation.source, assetImageOrientation)}" />`
+                      ? `<span class="asset-crop-image-frame"><img src="${esc(variation.src)}" alt="${esc(variation.label)}" style="${getPromptImageCropStyle(variation.source, assetImageOrientation)}" /></span>`
                       : `<span class="empty-state image-empty">${variation.hasImage
                         ? '이미지 로딩 중'
                         : '<span class="asset-management-missing-mark" aria-label="미수집 컨셉">?</span>'}</span>`}
-                    <span>${esc(variation.label)}</span>
+                    <span class="asset-management-variation-name">${esc(variation.label)}</span>
                     <span class="asset-concept-another-hotspot" data-prompt-id="${esc(activePrompt.id)}" data-variant-id="${esc(variation.id)}" aria-label="${esc(variation.label)} 어나더 추가"></span>
                     ${variation.hasImage ? '' : `<span class="asset-missing-irp-hotspot" aria-label="${esc(variation.label)} IRP 복사"></span>`}
                   </button>
@@ -1243,7 +1265,7 @@
         return `
           <article class="asset-management-card preview-tag-image-card" data-prompt-id="${esc(prompt.id)}" title="${esc(label)}">
             ${imageSrc
-              ? `<img src="${imageSrc}" alt="${esc(label)}" style="${getPromptImageCropStyle(photo, assetImageOrientation)}" />`
+              ? `<span class="asset-crop-image-frame"><img src="${imageSrc}" alt="${esc(label)}" style="${getPromptImageCropStyle(photo, assetImageOrientation)}" /></span>`
               : `<span class="empty-state${hasStoredImage ? '' : ' image-empty'}">${hasStoredImage
                 ? '이미지 로딩 중'
                 : '<span class="asset-management-missing-mark" aria-label="미수집 컨셉">?</span>'}</span>`}
@@ -1577,7 +1599,7 @@
     updateAssetVariantScopeVisibility();
   }
 
-  function openAssetVariantModal(promptId, variantId = null) {
+  async function openAssetVariantModal(promptId, variantId = null) {
     const prompt = prompts.find(item => String(item.id) === String(promptId));
     if (!prompt || !isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)) return;
     const variant = variantId
@@ -1597,6 +1619,7 @@
     if (irpInput) irpInput.value = variant?.irp || '';
     document.getElementById('asset-variant-modal-title').textContent = variant ? '에셋 컨셉 수정' : '새 에셋 컨셉';
     document.querySelector('#asset-variant-modal .modal-actions .btn-primary').textContent = variant ? '컨셉 수정' : '컨셉 추가';
+    await renderAssetModalImagePreviews('asset-variant', variant);
     document.getElementById('asset-variant-modal').classList.add('open');
     document.getElementById('asset-variant-name').focus();
   }

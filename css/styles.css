@@ -76,6 +76,28 @@
       object-fit: cover;
     }
 
+    .asset-crop-image-frame {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      overflow: hidden;
+      flex: 0 0 auto;
+      isolation: isolate;
+      background: #11151C;
+      pointer-events: none;
+    }
+
+    .asset-crop-image-frame > img {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
     .workspace-title {
       display: inline-flex;
       align-items: center;
@@ -737,6 +759,10 @@
       aspect-ratio: 4 / 3;
     }
 
+    .asset-management-view[data-image-orientation="landscape"] .asset-management-card .asset-crop-image-frame {
+      aspect-ratio: 4 / 3;
+    }
+
     .preview-tag-image-card .empty-state.image-empty,
     .asset-management-card .empty-state.image-empty {
       background: #11151C;
@@ -773,6 +799,8 @@
     }
 
     .asset-management-card-name {
+      position: relative;
+      z-index: 2;
       display: block;
       padding: 10px 11px;
       color: #DFE7F2;
@@ -785,6 +813,8 @@
     }
 
     .asset-management-card-description {
+      position: relative;
+      z-index: 2;
       display: block;
       padding: 0 11px 10px;
       color: #9AA6BA;
@@ -1250,6 +1280,10 @@
       background: #11151C;
     }
 
+    .asset-management-variation-card > .asset-crop-image-frame {
+      aspect-ratio: 4 / 3;
+    }
+
     .asset-management-detail-icon img {
       display: block;
       width: 100%;
@@ -1378,16 +1412,33 @@
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variation-actions {
       width: auto;
       flex: 0 0 auto;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      display: flex;
+      flex-wrap: nowrap;
     }
 
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variation-actions > button {
-      width: 100%;
-      padding-right: 5px;
-      padding-left: 5px;
+      flex: 0 0 auto;
+      width: auto;
+      padding-right: 7px;
+      padding-left: 7px;
       white-space: nowrap;
       font-size: 0.68rem;
+    }
+
+    @media (max-width: 1200px) and (min-width: 761px) and (orientation: landscape) {
+      .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variations-header {
+        gap: 4px;
+      }
+
+      .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variation-actions {
+        gap: 4px;
+      }
+
+      .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variation-actions > button {
+        padding-right: 5px;
+        padding-left: 5px;
+        font-size: 0.64rem;
+      }
     }
 
     .asset-management-detail-variations-title {
@@ -1872,6 +1923,14 @@
       aspect-ratio: 3 / 4;
     }
 
+    .asset-management-variation-card > .asset-crop-image-frame {
+      aspect-ratio: 4 / 3;
+    }
+
+    .asset-management-variation-card[data-orientation="portrait"] > .asset-crop-image-frame {
+      aspect-ratio: 3 / 4;
+    }
+
     .asset-management-variation-card .empty-state {
       display: flex;
       align-items: center;
@@ -1891,7 +1950,7 @@
       aspect-ratio: 4 / 3;
     }
 
-    .asset-management-variation-card[data-orientation="landscape"] > span:last-child {
+    .asset-management-variation-card[data-orientation="landscape"] > .asset-management-variation-name {
       min-height: 32px;
       padding: 6px 7px;
       display: flex;
@@ -1900,7 +1959,9 @@
       line-height: 1.2;
     }
 
-    .asset-management-variation-card > span:last-child {
+    .asset-management-variation-card > .asset-management-variation-name {
+      position: relative;
+      z-index: 2;
       display: block;
       padding: 8px;
       font-size: 0.8rem;
@@ -7123,6 +7184,32 @@
 
     .asset-crop-zoom input {
       flex: 1;
+    }
+
+    .asset-modal-image-preview {
+      margin-top: 8px;
+    }
+
+    .asset-modal-image-preview:empty {
+      display: none;
+    }
+
+    .asset-modal-image-preview img {
+      display: block;
+      width: 96px;
+      max-height: 128px;
+      object-fit: cover;
+      border: 1px solid #354052;
+      border-radius: 8px;
+      background: #0B0E14;
+    }
+
+    .asset-modal-image-preview span {
+      display: block;
+      margin-top: 5px;
+      color: #AAB5C7;
+      font-size: 0.72rem;
+      line-height: 1.35;
     }
 
     .modal-actions {
