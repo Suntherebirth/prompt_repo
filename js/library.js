@@ -2874,6 +2874,9 @@
 
   function updateAssetCropZoom(value) {
     editingAssetCropDraft.zoom = Math.min(4, Math.max(1, Number(value) || 1));
+    editingAssetCropEnabled = true;
+    const enabled = document.getElementById('asset-crop-enabled');
+    if (enabled) enabled.checked = true;
     renderAssetCropPreview();
   }
 

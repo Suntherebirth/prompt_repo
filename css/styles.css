@@ -1427,17 +1427,25 @@
 
     @media (max-width: 1200px) and (min-width: 761px) and (orientation: landscape) {
       .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variations-header {
-        gap: 4px;
+        align-items: stretch;
+        flex-direction: column;
+        gap: 10px;
       }
 
       .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variation-actions {
-        gap: 4px;
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
       }
 
       .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variation-actions > button {
-        padding-right: 5px;
-        padding-left: 5px;
-        font-size: 0.64rem;
+        width: 100%;
+        min-width: 0;
+        min-height: 40px;
+        padding-right: 6px;
+        padding-left: 6px;
+        font-size: 0.72rem;
       }
     }
 
@@ -1794,11 +1802,11 @@
       gap: 16px;
     }
 
-    /* 사진 아래에 정보 박스(104px)와 위아래 여백이 들어갈 높이를 남겨 두고 사진 크기를 정한다. */
+    /* 사진과 정보 박스에는 한 번만 간격을 주고, 화면의 바깥 여백은 별도로 유지한다. */
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-layout {
-      grid-template-columns: calc((100dvh - 274px) * 1.3333) minmax(0, 1fr);
-      grid-template-rows: auto minmax(0, 1fr);
-      gap: 0 22px;
+      grid-template-columns: calc((100dvh - 238px) * 1.3333) minmax(0, 1fr);
+      grid-template-rows: max-content max-content;
+      gap: 12px 22px;
     }
 
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variations {
@@ -1814,7 +1822,7 @@
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-info--landscape {
       grid-column: 1;
       grid-row: 2;
-      align-self: center;
+      align-self: start;
     }
 
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-main {
