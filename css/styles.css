@@ -860,7 +860,7 @@
 
     .asset-management-card--single {
       display: grid;
-      grid-template-columns: minmax(0, min(44%, 480px)) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
       align-items: stretch;
       cursor: pointer;
     }
@@ -875,18 +875,19 @@
     .asset-management-card-side {
       display: flex;
       min-width: 0;
-      padding: 24px;
+      padding: 24px 28px;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 18px;
+      gap: 20px;
       text-align: center;
     }
 
     .asset-management-card-icon {
       display: flex;
-      width: 132px;
-      height: 132px;
+      width: clamp(132px, 52%, 200px);
+      height: auto;
+      aspect-ratio: 1;
       flex: 0 0 auto;
       align-items: center;
       justify-content: center;
@@ -2136,6 +2137,93 @@
       .asset-management-detail-variations {
         border-top: 1px solid #293140;
         border-left: 0;
+      }
+    }
+
+    /* 태블릿 세로 화면 + 세로 사진: 사진을 위에, 컨셉과 정보를 아래에 쌓는다. */
+    @media (orientation: portrait) and (min-width: 761px) {
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail {
+        height: auto;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        gap: 20px;
+        height: auto;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-main {
+        align-items: center;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-image {
+        width: auto;
+        height: clamp(360px, calc(100dvh - 560px), 820px);
+        max-width: 100%;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-variations {
+        padding: 20px 0 0;
+        overflow: visible;
+        border-top: 1px solid #293140;
+        border-left: 0;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-variations-header {
+        margin-bottom: 16px;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-variation-actions {
+        gap: 8px;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-variation-actions > button {
+        min-height: 40px;
+        padding: 0 14px;
+        font-size: 0.76rem;
+        white-space: nowrap;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-variation-grid {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: 128px;
+        gap: 12px;
+        padding: 2px 2px 6px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-variation-card {
+        scroll-snap-align: start;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-info {
+        grid-template-columns: 96px minmax(0, 1fr) auto;
+        margin-top: 16px;
+        padding-top: 16px;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-icon {
+        width: 96px;
+        height: 96px;
+        flex-basis: 96px;
+        border-radius: 14px;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-name {
+        font-size: 1.05rem;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-description {
+        font-size: 0.86rem;
+      }
+
+      .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-tag {
+        padding: 5px 9px;
+        font-size: 0.72rem;
       }
     }
 
