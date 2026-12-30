@@ -951,6 +951,7 @@
                         : '<span class="asset-management-missing-mark" aria-label="미수집 컨셉">?</span>'}</span>`}
                     <span>${esc(variation.label)}</span>
                     <span class="asset-concept-another-hotspot" data-prompt-id="${esc(activePrompt.id)}" data-variant-id="${esc(variation.id)}" aria-label="${esc(variation.label)} 어나더 추가"></span>
+                    ${variation.hasImage ? '' : `<span class="asset-missing-irp-hotspot" aria-label="${esc(variation.label)} IRP 복사"></span>`}
                   </button>
                 `).join('')}
               </div>
@@ -1045,7 +1046,14 @@
             return;
           }
           if (card.dataset.missingConcept === '1') {
-            openAssetVariantUploadModal(activePrompt.id, card.dataset.variantId);
+            const anotherId = card.dataset.variantId === detailVariantId ? activeAssetAnotherId : '';
+            if (event.target.closest?.('.asset-missing-irp-hotspot')) {
+              event.preventDefault();
+              event.stopPropagation();
+              copyAssetSlotIrp(activePrompt, card.dataset.variantId, anotherId);
+              return;
+            }
+            chooseAssetSlotImage(activePrompt.id, card.dataset.variantId, anotherId);
             return;
           }
           setAssetVariant(card.dataset.variantId);
@@ -2284,27 +2292,141 @@
     input.click();
   }
 
-  function openAssetVariantUploadModal(promptId, variantId) {
+  // 비어 있는(?) 자리의 IRP를 "에셋 이름, IRP" 형태로 복사한다. IRP는 같은 이름의 컨셉·어나더끼리 공유된다.
+  function getAssetSlotIrp(prompt, variantId, anotherId = '') {
+    if (anotherId) {
+      return getGlobalAnotherDefinitions(prompts, variantId).find(item => item.id === anotherId)?.irp || '';
+    }
+    if (variantId === 'base') return String(prompt?.irp || '').trim();
+    const label = getAssetVariantLabel(variantId);
+    const own = findAssetVariantForPrompt(prompt, variantId);
+    if (own?.irp) return String(own.irp).trim();
+    return String(prompts.flatMap(item => item.variants || [])
+      .find(item => item.label === label && item.irp)?.irp || '').trim();
+  }
+
+  function copyAssetSlotIrp(prompt, variantId, anotherId = '') {
+    const irp = getAssetSlotIrp(prompt, variantId, anotherId);
+    if (!irp) {
+      showToast('등록된 IRP가 없습니다');
+      return;
+    }
+    const name = String(prompt?.content || '').trim();
+    const text = name ? `${name}, ${irp}` : irp;
+    Promise.resolve()
+      .then(() => copyPromptSilently(text))
+      .catch(() => false)
+      .then(copied => showToast(copied ? 'IRP를 클립보드에 복사했습니다' : 'IRP 복사에 실패했습니다'));
+  }
+
+  // 비어 있는(?) 컨셉·어나더 자리에 모달 없이 현재 방향 사진을 바로 넣는다. 컨셉 레코드가 없으면 같은 이름의 컨셉 설정을 따라 만든다.
+  function chooseAssetSlotImage(promptId, variantId, anotherId = '') {
     const prompt = prompts.find(item => String(item.id) === String(promptId));
-    if (!prompt) return;
-    const knownLabel = getAssetVariantLabel(variantId);
-    const known = knownLabel ? { id: variantId, label: knownLabel } : null;
-    if (known && !assetConceptAllowsPrompt(getAssetVariantScope(variantId), prompt.id)) {
+    if (!prompt || !isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)) return;
+    if (variantId !== 'base' && !assetConceptAllowsPrompt(getAssetVariantScope(variantId), prompt.id)) {
       showToast('이 에셋에는 적용되지 않는 컨셉입니다');
       return;
     }
-    const variant = findAssetVariantForPrompt(prompt, variantId);
-    if (variant) {
-      openAssetVariantModal(promptId, variant.id);
-      return;
+    let input = document.getElementById('asset-slot-image-file');
+    if (!input) {
+      input = document.createElement('input');
+      input.id = 'asset-slot-image-file';
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.hidden = true;
+      document.body.appendChild(input);
     }
-    openAssetVariantModal(promptId);
-    const nameInput = document.getElementById('asset-variant-name');
-    if (known && nameInput) {
-      nameInput.value = known.label;
-      syncAssetVariantOrientation();
-      syncAssetVariantScope();
+    input.value = '';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('이미지 파일을 선택하세요');
+        return;
+      }
+      try {
+        await saveAssetSlotImage(prompt.id, variantId, anotherId, file);
+      } catch {
+        showToast('사진 저장 중 오류가 발생했습니다');
+      }
+    };
+    input.click();
+  }
+
+  async function saveAssetSlotImage(promptId, variantId, anotherId, file) {
+    const prompt = prompts.find(item => String(item.id) === String(promptId));
+    if (!prompt) return;
+    let slot = variantId === 'base' ? prompt : findAssetVariantForPrompt(prompt, variantId);
+    const label = variantId === 'base' ? '프로필' : (slot?.label || getAssetVariantLabel(variantId));
+    if (!slot) {
+      if (!label) return;
+      const peer = prompts.flatMap(item => item.variants || []).find(item => item.label === label);
+      slot = {
+        id: uid(),
+        label,
+        isPrivate: !!peer?.isPrivate,
+        orientationLimit: peer?.orientationLimit || null,
+        allowedAssetIds: getAssetConceptScope(label),
+        imageId: '',
+        imageData: '',
+        imageName: '',
+        portraitImageId: '',
+        portraitImageData: '',
+        portraitImageName: '',
+        irp: peer?.irp || '',
+        media: [],
+        another: [],
+      };
+      prompt.variants = [...(Array.isArray(prompt.variants) ? prompt.variants : []), slot];
+      slot.another = getGlobalAnotherDefinitions(prompts, slot.id).map(definition => ({
+        ...definition,
+        imageId: '',
+        imageData: '',
+        imageName: '',
+        portraitImageId: '',
+        portraitImageData: '',
+        portraitImageName: '',
+        media: [],
+      }));
     }
+    let target = slot;
+    if (anotherId) {
+      target = (slot.another || []).find(item => item.id === anotherId);
+      if (!target) {
+        const definition = getGlobalAnotherDefinitions(prompts, slot === prompt ? 'base' : slot.id)
+          .find(item => item.id === anotherId);
+        if (!definition) return;
+        target = {
+          ...definition,
+          imageId: '',
+          imageData: '',
+          imageName: '',
+          portraitImageId: '',
+          portraitImageData: '',
+          portraitImageName: '',
+          media: [],
+        };
+        slot.another = [...(Array.isArray(slot.another) ? slot.another : []), target];
+      }
+    }
+    const isLandscape = assetImageOrientation === 'landscape';
+    const fileName = `${prompt.content} - ${label}${anotherId ? ` - ${target.anotherKey || '어나더'}` : ''} - ${isLandscape ? '가로' : '세로'}`;
+    const previousId = isLandscape ? target.imageId : target.portraitImageId;
+    const imageId = await saveImageBlobRecord({ blob: file, mimeType: file.type, fileName });
+    if (isLandscape) {
+      target.imageId = imageId;
+      target.imageData = '';
+      target.imageName = fileName;
+    } else {
+      target.portraitImageId = imageId;
+      target.portraitImageData = '';
+      target.portraitImageName = fileName;
+    }
+    save();
+    if (previousId && previousId !== imageId) await deleteImageIfOrphaned(previousId);
+    render();
+    renderAssetMediaManagerList();
+    showToast(anotherId ? '어나더 사진을 저장했습니다' : `${label} 사진을 저장했습니다`);
   }
 
   async function deleteAssetIcon(promptId) {

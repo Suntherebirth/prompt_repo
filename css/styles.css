@@ -275,6 +275,18 @@
       cursor: copy;
     }
 
+    .asset-missing-irp-hotspot {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 26px;
+      height: 26px;
+      z-index: 4;
+      background: transparent;
+      opacity: 0;
+      cursor: copy;
+    }
+
     .workspace-asset-filter {
       display: inline-flex;
       align-items: center;
