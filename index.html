@@ -376,6 +376,13 @@
         <button id="large-item-grid-toggle-btn" class="tap-compose-toggle-btn" type="button" aria-pressed="false" onclick="toggleLargeItemGrid()">3열 기본 보기</button>
       </div>
       <div class="settings-option-card">
+        <div class="settings-option-title">브라우저 데이터 보존</div>
+        <div id="storage-persistence-status" class="storage-persistence-status is-checking" role="status" aria-live="polite">영속 저장 상태 확인 중</div>
+        <div id="storage-persistence-details" class="settings-option-description">Safari가 웹앱 데이터를 보존할 수 있는지 확인하고 있습니다.</div>
+        <div class="settings-option-description">승인된 영속 저장도 사용자가 직접 삭제한 웹사이트 데이터, Safari 초기화, 기기 초기화에는 적용되지 않습니다. 중요한 데이터는 계속 ZIP으로 백업하세요.</div>
+        <button id="storage-persistence-request-btn" class="btn btn-secondary btn-sm" type="button" disabled onclick="requestPersistentStorage({ notify: true })">확인 중...</button>
+      </div>
+      <div class="settings-option-card">
         <div class="settings-option-title">백업 / 복원</div>
 
         <div class="settings-option-description">프롬프트와 커스텀 조합 데이터를 ZIP 또는 JSON으로 내보내거나 가져옵니다.</div>

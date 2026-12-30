@@ -7191,6 +7191,35 @@
       gap: 10px;
     }
 
+    .storage-persistence-status {
+      align-self: flex-start;
+      padding: 5px 9px;
+      border: 1px solid #526078;
+      border-radius: 999px;
+      background: #202635;
+      color: #C9D2E0;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .storage-persistence-status.is-persisted {
+      border-color: #34D399;
+      background: rgba(52, 211, 153, 0.14);
+      color: #A7F3D0;
+    }
+
+    .storage-persistence-status.is-not-persisted {
+      border-color: #F59E0B;
+      background: rgba(245, 158, 11, 0.14);
+      color: #FCD79A;
+    }
+
+    .storage-persistence-status.is-unavailable {
+      border-color: #F87171;
+      background: rgba(248, 113, 113, 0.14);
+      color: #FECACA;
+    }
+
     .settings-option-title {
       font-size: 0.84rem;
       font-weight: 700;

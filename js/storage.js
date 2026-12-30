@@ -1,3 +1,124 @@
+  function formatStorageBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function renderStoragePersistenceStatus() {
+    const status = document.getElementById('storage-persistence-status');
+    const details = document.getElementById('storage-persistence-details');
+    const button = document.getElementById('storage-persistence-request-btn');
+    const state = window.storagePersistenceState;
+    if (!status || !details || !button || !state) return;
+
+    status.className = 'storage-persistence-status';
+    button.disabled = state.checking;
+    button.textContent = state.checking ? '확인 중...' : '다시 요청';
+
+    if (state.checking) {
+      status.classList.add('is-checking');
+      status.textContent = '영속 저장 상태 확인 중';
+      details.textContent = 'Safari가 웹앱 데이터를 보존할 수 있는지 확인하고 있습니다.';
+      return;
+    }
+
+    if (!state.supported) {
+      status.classList.add('is-unavailable');
+      status.textContent = '영속 저장 요청 미지원';
+      details.textContent = '이 브라우저는 영속 저장 승인을 지원하지 않습니다. 정기 ZIP 백업을 사용하세요.';
+      return;
+    }
+
+    if (state.error) {
+      status.classList.add('is-unavailable');
+      status.textContent = '영속 저장 확인 실패';
+      details.textContent = '브라우저가 영속 저장 상태를 확인하지 못했습니다. 다시 요청한 뒤에도 실패하면 정기 ZIP 백업을 유지하세요.';
+      return;
+    }
+
+    if (state.persisted) {
+      status.classList.add('is-persisted');
+      status.textContent = '영속 저장 승인됨';
+      details.textContent = '브라우저가 저장 공간 부족 등으로 웹앱 데이터를 자동 회수하는 경우의 일부로부터 보호합니다.';
+    } else {
+      status.classList.add('is-not-persisted');
+      status.textContent = '영속 저장 승인 안 됨';
+      details.textContent = 'Safari가 요청을 거부했습니다. 자주 사용하거나 홈 화면 웹앱으로 실행한 뒤 다시 요청하고 ZIP 백업을 유지하세요.';
+    }
+
+    const usageText = formatStorageBytes(state.usage);
+    const quotaText = formatStorageBytes(state.quota);
+    if (usageText && quotaText) {
+      details.textContent += ` 현재 사용량 ${usageText} / ${quotaText}.`;
+    }
+  }
+
+  window.storagePersistenceState = {
+    checking: true,
+    supported: false,
+    persisted: false,
+    usage: null,
+    quota: null,
+    error: '',
+  };
+
+  async function requestPersistentStorage(options = {}) {
+    const state = window.storagePersistenceState;
+    const notify = options.notify === true;
+    const storageManager = navigator.storage;
+    const supported = !!storageManager
+      && typeof storageManager.persisted === 'function'
+      && typeof storageManager.persist === 'function';
+
+    state.checking = true;
+    state.supported = supported;
+    state.error = '';
+    renderStoragePersistenceStatus();
+
+    if (!supported) {
+      state.checking = false;
+      renderStoragePersistenceStatus();
+      if (notify) showToast('이 브라우저는 영속 저장 요청을 지원하지 않습니다', 'warning');
+      return false;
+    }
+
+    try {
+      let persisted = await storageManager.persisted();
+      if (!persisted) persisted = await storageManager.persist();
+      state.persisted = persisted === true;
+
+      if (typeof storageManager.estimate === 'function') {
+        try {
+          const estimate = await storageManager.estimate();
+          state.usage = Number.isFinite(estimate.usage) ? estimate.usage : null;
+          state.quota = Number.isFinite(estimate.quota) ? estimate.quota : null;
+        } catch (error) {
+          console.warn('[Storage] 저장 용량 조회 실패:', error);
+        }
+      }
+
+      if (notify) {
+        showToast(
+          state.persisted ? '브라우저 영속 저장이 승인되었습니다' : '영속 저장 요청이 거부되었습니다. 정기 백업을 유지하세요',
+          state.persisted ? 'success' : 'warning'
+        );
+      }
+    } catch (error) {
+      state.persisted = false;
+      state.error = error?.message || String(error);
+      if (notify) showToast('영속 저장 상태를 확인하지 못했습니다', 'danger');
+      console.error('[Storage] 영속 저장 요청 실패:', error);
+    }
+
+    state.checking = false;
+    renderStoragePersistenceStatus();
+    return state.persisted;
+  }
+
+  window.requestPersistentStorage = requestPersistentStorage;
+  window.renderStoragePersistenceStatus = renderStoragePersistenceStatus;
+
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
