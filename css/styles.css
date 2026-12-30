@@ -230,6 +230,22 @@
       display: none !important;
     }
 
+    .workspace-asset-media-toggle {
+      width: 28px;
+      min-width: 28px;
+      height: 42px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: transparent;
+      cursor: pointer;
+      opacity: 0;
+    }
+
+    .workspace-asset-media-toggle[hidden] {
+      display: none !important;
+    }
+
     .workspace-tag-toggle.active {
       border-color: #6ED5C3;
       background: rgba(110, 213, 195, 0.14);
@@ -680,6 +696,21 @@
       object-fit: cover;
     }
 
+    .asset-management-card > .asset-management-card-media {
+      position: absolute;
+      inset: 0 auto auto 0;
+      z-index: 1;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      background: #11151C;
+      pointer-events: none;
+    }
+
+    .asset-management-card.is-playing-grid-media > img:first-child {
+      opacity: 0;
+    }
+
     .asset-management-card-crossfade-previous {
       position: absolute;
       inset: 0 auto auto 0;
@@ -717,6 +748,7 @@
     }
 
     .asset-management-view[data-image-orientation="landscape"] .asset-management-card img,
+    .asset-management-view[data-image-orientation="landscape"] .asset-management-card .asset-management-card-media,
     .asset-management-view[data-image-orientation="landscape"] .asset-management-card .empty-state {
       aspect-ratio: 4 / 3;
     }

@@ -120,6 +120,7 @@
   }
 
   function resetAssetAnotherState() {
+    stopAssetGridMediaPlayback({ disable: false });
     activeAssetAnotherId = '';
     pendingAssetAnotherId = null;
     activeAssetTransitionText = '';
@@ -359,6 +360,7 @@
     const workspaceTitle = document.getElementById('workspace-title-btn');
     const workspaceSortToggle = document.getElementById('workspace-sort-toggle');
     const workspaceTagToggle = document.getElementById('workspace-tag-toggle');
+    const workspaceAssetMediaToggle = document.getElementById('workspace-asset-media-toggle');
     const workspaceModeToggle = document.getElementById('workspace-mode-toggle');
     const workspaceVariantToggle = document.getElementById('workspace-variant-toggle');
     const workspaceAnotherToggle = document.getElementById('workspace-another-toggle');
@@ -394,6 +396,13 @@
       const nextSort = activePromptTagSort === 'birth' ? '이름순' : activePromptTagSort === 'name' ? '신장순' : '출생순';
       workspaceSortToggle.title = `다음 정렬: ${nextSort}`;
       workspaceSortToggle.classList.toggle('is-changing', shouldAnimatePromptTagSort);
+    }
+    if (workspaceAssetMediaToggle) {
+      workspaceAssetMediaToggle.hidden = !isAssetTab;
+      workspaceAssetMediaToggle.setAttribute('aria-pressed', isAssetGridMediaPlaybackEnabled ? 'true' : 'false');
+      workspaceAssetMediaToggle.title = isAssetGridMediaPlaybackEnabled
+        ? '에셋 목록 미디어 재생 중지'
+        : '에셋 목록 미디어 재생';
     }
     if (workspaceTagToggle) {
       workspaceTagToggle.hidden = !isAssetTab;
@@ -591,7 +600,34 @@
     }, 380);
   }
 
-  function setAssetVariant(variantId) {
+  function scrollAssetVariationToSectionTop(variantId) {
+    window.requestAnimationFrame(() => {
+      const view = document.getElementById('asset-management-view');
+      const section = view?.querySelector('.asset-management-detail-variations');
+      const card = [...(section?.querySelectorAll('.asset-management-variation-card') || [])]
+        .find(item => item.dataset.variantId === String(variantId));
+      if (!view || !section || !card) return;
+
+      const sectionRect = section.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      const scrollOffset = cardRect.top - sectionRect.top;
+      if (section.scrollHeight > section.clientHeight + 1) {
+        section.scrollTo({
+          top: Math.max(0, section.scrollTop + scrollOffset),
+          behavior: 'smooth',
+        });
+        return;
+      }
+
+      card.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+        inline: 'nearest',
+      });
+    });
+  }
+
+  function setAssetVariant(variantId, options = {}) {
     const previousVariantId = activeAssetVariantId;
     const requestedId = String(variantId || 'base');
     const prompt = activeAssetPromptId ? prompts.find(item => String(item.id) === activeAssetPromptId) : null;
@@ -613,6 +649,14 @@
     skipAssetDetailEnterAnimation = false;
     renderLibraryHeader();
     if (snapshot) animateAssetConceptChange(snapshot);
+    if (options.scrollToSectionTop) {
+      scrollAssetVariationToSectionTop(detailVariantIdForScroll(nextVariantId));
+    }
+  }
+
+  function detailVariantIdForScroll(variantId) {
+    const prompt = prompts.find(item => String(item.id) === String(activeAssetPromptId));
+    return findAssetVariantForPrompt(prompt, variantId)?.id || variantId;
   }
 
   function getAssetCurrentImageSrc(container) {
@@ -860,12 +904,15 @@
   function renderAssetManagement() {
     const view = document.getElementById('asset-management-view');
     if (!view || leftPanelTab !== 'asset') return;
+    stopAssetGridMediaPlayback();
     view.dataset.imageOrientation = assetImageOrientation;
     const activePrompt = activeAssetPromptId
       ? prompts.find(prompt => String(prompt.id) === String(activeAssetPromptId))
       : null;
 
     if (activePrompt) {
+      isAssetGridMediaPlaybackEnabled = false;
+      renderLibraryHeader();
       const detailVariantId = findAssetVariantForPrompt(activePrompt, activeAssetVariantId)?.id || activeAssetVariantId;
       const activeVariant = getAssetPromptVariant(activePrompt);
       const activeImageItem = getActiveAssetImageItem(activePrompt);
@@ -1060,7 +1107,7 @@
             chooseAssetSlotImage(activePrompt.id, card.dataset.variantId, anotherId);
             return;
           }
-          setAssetVariant(card.dataset.variantId);
+          setAssetVariant(card.dataset.variantId, { scrollToSectionTop: true });
         });
       });
       variations.forEach(variation => {
@@ -1203,8 +1250,141 @@
     if (pendingLoads.length) {
       Promise.all(pendingLoads.map(item => loadAssetImageItem(item, assetImageOrientation)))
         .then(() => renderAssetManagement());
+    } else {
+      syncAssetGridMediaPlayback();
     }
     shouldAnimatePromptTagSort = false;
+  }
+
+  function getAssetGridMediaItems(prompt) {
+    const variant = getAssetPromptVariant(prompt);
+    const another = activeAssetAnotherId
+      ? (variant?.another || []).find(item => item.id === activeAssetAnotherId)
+      : null;
+    const owner = another || variant;
+    return Array.isArray(owner?.media) ? owner.media.filter(Boolean) : [];
+  }
+
+  function stopAssetGridCardMedia(card) {
+    if (!card) return;
+    const currentToken = assetGridMediaTokens.get(card) || 0;
+    assetGridMediaTokens.set(card, currentToken + 1);
+    const player = activeAssetGridMediaPlayers.get(card);
+    if (player?.timer) window.clearTimeout(player.timer);
+    if (player?.element?.tagName === 'VIDEO') player.element.pause();
+    if (player?.element) {
+      player.element.removeAttribute('src');
+      if (player.element.tagName === 'VIDEO') player.element.load();
+      player.element.remove();
+    }
+    activeAssetGridMediaPlayers.delete(card);
+    card.classList.remove('is-playing-grid-media');
+  }
+
+  function stopAssetGridMediaPlayback(options = {}) {
+    assetGridMediaObserver?.disconnect();
+    assetGridMediaObserver = null;
+    [...activeAssetGridMediaPlayers.keys()].forEach(stopAssetGridCardMedia);
+    assetGridMediaIndexes.clear();
+    if (options.disable) isAssetGridMediaPlaybackEnabled = false;
+  }
+
+  function toggleAssetGridMediaPlayback() {
+    if (leftPanelTab !== 'asset' || activeAssetPromptId) return;
+    isAssetGridMediaPlaybackEnabled = !isAssetGridMediaPlaybackEnabled;
+    stopAssetGridMediaPlayback();
+    renderLibraryHeader();
+    if (isAssetGridMediaPlaybackEnabled) syncAssetGridMediaPlayback();
+  }
+
+  function syncAssetGridMediaPlayback() {
+    if (!isAssetGridMediaPlaybackEnabled || activeAssetPromptId || leftPanelTab !== 'asset') return;
+    const view = document.getElementById('asset-management-view');
+    const cards = [...(view?.querySelectorAll('.asset-management-card') || [])];
+    if (!cards.length) return;
+
+    const handleIntersection = entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting && entry.intersectionRatio > 0 && !document.hidden) {
+          startAssetGridCardMedia(entry.target);
+        } else {
+          stopAssetGridCardMedia(entry.target);
+        }
+      });
+    };
+
+    if ('IntersectionObserver' in window) {
+      assetGridMediaObserver = new IntersectionObserver(handleIntersection, {
+        root: null,
+        rootMargin: '0px',
+        threshold: 0.01,
+      });
+      cards.forEach(card => assetGridMediaObserver.observe(card));
+      return;
+    }
+    cards.filter(card => {
+      const rect = card.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+    }).forEach(startAssetGridCardMedia);
+  }
+
+  async function startAssetGridCardMedia(card) {
+    if (!card || activeAssetGridMediaPlayers.has(card)) return;
+    if (!isAssetGridMediaPlaybackEnabled || activeAssetPromptId || leftPanelTab !== 'asset') return;
+    const prompt = prompts.find(item => String(item.id) === String(card.dataset.promptId));
+    const media = getAssetGridMediaItems(prompt);
+    if (!prompt || !media.length) return;
+
+    const token = (assetGridMediaTokens.get(card) || 0) + 1;
+    assetGridMediaTokens.set(card, token);
+    const index = assetGridMediaIndexes.get(prompt.id) || 0;
+    const entry = media[index % media.length];
+    const src = entry.data || (entry.mediaId ? await getPromptImageObjectUrl(entry.mediaId) : '');
+    if (!src || token !== assetGridMediaTokens.get(card) || !card.isConnected) return;
+    if (!isAssetGridMediaPlaybackEnabled || activeAssetPromptId || leftPanelTab !== 'asset') return;
+
+    const isVideo = String(entry.mimeType || '').startsWith('video/');
+    const player = document.createElement(isVideo ? 'video' : 'img');
+    player.className = 'asset-management-card-media';
+    player.src = src;
+    player.alt = '';
+    const activePlayer = { element: player, timer: null };
+    activeAssetGridMediaPlayers.set(card, activePlayer);
+
+    if (isVideo) {
+      player.muted = true;
+      player.defaultMuted = true;
+      player.playsInline = true;
+      player.autoplay = true;
+      player.controls = false;
+      player.loop = media.length === 1;
+      player.preload = 'metadata';
+      player.addEventListener('ended', () => {
+        if (token !== assetGridMediaTokens.get(card) || !isAssetGridMediaPlaybackEnabled) return;
+        assetGridMediaIndexes.set(prompt.id, (index + 1) % media.length);
+        stopAssetGridCardMedia(card);
+        startAssetGridCardMedia(card);
+      }, { once: true });
+    }
+
+    card.appendChild(player);
+    const ready = await waitForAssetMediaReady(player, isVideo);
+    if (!ready || token !== assetGridMediaTokens.get(card) || !card.isConnected) {
+      stopAssetGridCardMedia(card);
+      return;
+    }
+    card.classList.add('is-playing-grid-media');
+
+    if (isVideo) {
+      player.play().catch(() => stopAssetGridCardMedia(card));
+    } else if (media.length > 1) {
+      activePlayer.timer = window.setTimeout(() => {
+        if (token !== assetGridMediaTokens.get(card)) return;
+        assetGridMediaIndexes.set(prompt.id, (index + 1) % media.length);
+        stopAssetGridCardMedia(card);
+        startAssetGridCardMedia(card);
+      }, 5000);
+    }
   }
 
   async function loadAssetImageItem(item, orientation) {
@@ -1254,6 +1434,7 @@
   }
 
   function openAssetPromptDetail(promptId, sourceRect = null) {
+    stopAssetGridMediaPlayback({ disable: true });
     const nextPromptId = String(promptId || '');
     if (!assetConceptAllowsPrompt(getAssetVariantScope(activeAssetVariantId), nextPromptId)) {
       activeAssetVariantId = 'base';

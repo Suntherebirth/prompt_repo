@@ -375,6 +375,13 @@
   load();
   render();
   requestPersistentStorage();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopAssetGridMediaPlayback();
+      return;
+    }
+    syncAssetGridMediaPlayback();
+  });
   document.addEventListener('pointerdown', event => {
     const tagChip = event.target.closest?.('.preview-tag-swipe-item.is-swipe-action-visible .preview-tag-chip');
     const tagImageSelectButton = event.target.closest?.('.preview-tag-image-card.is-swipe-action-visible .preview-tag-image-select-btn');

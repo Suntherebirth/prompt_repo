@@ -115,6 +115,11 @@
   let includeRestrictedAssetConcepts = false;
   let isAssetMediaMuted = false;
   let assetMediaPlaybackMode = 'single';
+  let isAssetGridMediaPlaybackEnabled = false;
+  let assetGridMediaObserver = null;
+  const activeAssetGridMediaPlayers = new Map();
+  const assetGridMediaTokens = new WeakMap();
+  const assetGridMediaIndexes = new Map();
   let activeAssetMediaSequenceIndex = -1;
   let assetDetailTransition = null;
   let isPrivateStealthMode = false;
