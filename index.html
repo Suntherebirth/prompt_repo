@@ -549,6 +549,35 @@
   </div>
 </div>
 
+<div class="modal" id="asset-crop-modal" onclick="handleAssetCropModalBackdrop(event)">
+  <div class="modal-card asset-crop-modal-card" role="dialog" aria-modal="true" aria-labelledby="asset-crop-modal-title">
+    <div class="modal-header">
+      <h2 id="asset-crop-modal-title">컨셉 사진 크롭</h2>
+      <button class="btn btn-secondary btn-sm" type="button" onclick="closeAssetCropModal()">닫기</button>
+    </div>
+    <div class="modal-body">
+      <div class="asset-crop-viewport" id="asset-crop-viewport">
+        <img id="asset-crop-preview" alt="크롭 미리보기" draggable="false" />
+        <span class="asset-crop-guide" aria-hidden="true"></span>
+      </div>
+      <label class="asset-crop-zoom">
+        <span>확대</span>
+        <input id="asset-crop-zoom" type="range" min="1" max="4" step="0.05" value="1" oninput="updateAssetCropZoom(this.value)" />
+      </label>
+      <label class="hidden-option-row">
+        <input id="asset-crop-enabled" type="checkbox" onchange="toggleAssetCropUse(this.checked)" />
+        <span>크롭 이미지 사용</span>
+      </label>
+      <div class="settings-option-description">사진을 드래그해 얼굴 위치를 맞추세요. 확대 슬라이더로 클로즈업 정도를 조정합니다. 원본은 변경되지 않습니다.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" type="button" onclick="resetAssetCrop()">크롭 초기화</button>
+      <button class="btn btn-secondary" type="button" onclick="closeAssetCropModal()">취소</button>
+      <button class="btn btn-primary" type="button" onclick="saveAssetCrop()">적용</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="asset-media-modal" onclick="handleAssetMediaModalBackdrop(event)">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="asset-media-modal-title">
     <div class="modal-header">

@@ -111,6 +111,10 @@
   let editingAssetMediaAnotherId = null;
   let selectedAssetManagerPromptId = null;
   let selectedAssetManagerVariantId = 'base';
+  let editingAssetCropItem = null;
+  let editingAssetCropOrientation = 'portrait';
+  let editingAssetCropDraft = { x: 0.5, y: 0.5, zoom: 1 };
+  let editingAssetCropEnabled = false;
   let showMissingAssetVersions = false;
   let includeRestrictedAssetConcepts = false;
   let isAssetMediaMuted = false;

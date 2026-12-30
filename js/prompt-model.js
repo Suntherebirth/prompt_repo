@@ -11,6 +11,30 @@
     return orientation === 'portrait' || orientation === 'landscape' ? orientation : null;
   }
 
+  function normalizeImageCropSettings(crop) {
+    const normalizeEntry = entry => {
+      const x = Number(entry?.x);
+      const y = Number(entry?.y);
+      const zoom = Number(entry?.zoom);
+      return {
+        x: Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0.5,
+        y: Number.isFinite(y) ? Math.min(1, Math.max(0, y)) : 0.5,
+        zoom: Number.isFinite(zoom) ? Math.min(4, Math.max(1, zoom)) : 1,
+      };
+    };
+    return {
+      portrait: normalizeEntry(crop?.portrait),
+      landscape: normalizeEntry(crop?.landscape),
+    };
+  }
+
+  function normalizeImageCropUsage(value) {
+    return {
+      portrait: value?.portrait === true,
+      landscape: value?.landscape === true,
+    };
+  }
+
   function getAssetConceptOrientation(label) {
     if (!label) return null;
     for (const prompt of prompts) {
@@ -69,6 +93,8 @@
       portraitImageId: String(variant.portraitImageId || '').trim(),
       portraitImageData: sanitizeLocalMediaUrl(variant.portraitImageData, 'image'),
       portraitImageName: String(variant.portraitImageName || '').trim(),
+      imageCrop: normalizeImageCropSettings(variant.imageCrop),
+      useImageCrop: normalizeImageCropUsage(variant.useImageCrop),
       irp: String(variant.irp || '').trim(),
       media: Array.isArray(variant.media)
         ? variant.media.map(normalizePromptMedia).filter(Boolean)
@@ -94,6 +120,8 @@
       portraitImageId: String(item.portraitImageId || '').trim(),
       portraitImageData: sanitizeLocalMediaUrl(item.portraitImageData, 'image'),
       portraitImageName: String(item.portraitImageName || '').trim(),
+      imageCrop: normalizeImageCropSettings(item.imageCrop),
+      useImageCrop: normalizeImageCropUsage(item.useImageCrop),
       irp: String(item.irp || '').trim(),
       media: Array.isArray(item.media)
         ? item.media.map(normalizePromptMedia).filter(Boolean)
@@ -201,6 +229,8 @@
           portraitImageId: existing?.portraitImageId || '',
           portraitImageData: existing?.portraitImageData || '',
           portraitImageName: existing?.portraitImageName || '',
+          imageCrop: normalizeImageCropSettings(existing?.imageCrop),
+          useImageCrop: normalizeImageCropUsage(existing?.useImageCrop),
           irp: definition.irp || '',
           media: Array.isArray(existing?.media) ? existing.media : [],
         };
@@ -241,6 +271,8 @@
           portraitImageId: '',
           portraitImageData: '',
           portraitImageName: '',
+          imageCrop: normalizeImageCropSettings(),
+          useImageCrop: normalizeImageCropUsage(),
           irp,
           media: [],
         });
@@ -358,6 +390,8 @@
       // 레거시 데이터 호환용. 새 저장에서는 사용하지 않는다.
       portraitImageData: sanitizeLocalMediaUrl(prompt.portraitImageData, 'image'),
       portraitImageName: (prompt.portraitImageName ?? '').trim(),
+      imageCrop: normalizeImageCropSettings(prompt.imageCrop),
+      useImageCrop: normalizeImageCropUsage(prompt.useImageCrop),
       iconImageId: String(prompt.iconImageId || '').trim(),
       iconImageData: sanitizeLocalMediaUrl(prompt.iconImageData, 'image'),
       iconImageName: String(prompt.iconImageName || '').trim(),
@@ -392,6 +426,8 @@
       portraitImageId: prompt.portraitImageId || '',
       portraitImageData: !prompt.portraitImageId && prompt.portraitImageData ? prompt.portraitImageData : '',
       portraitImageName: prompt.portraitImageName,
+      imageCrop: normalizeImageCropSettings(prompt.imageCrop),
+      useImageCrop: normalizeImageCropUsage(prompt.useImageCrop),
       iconImageId: prompt.iconImageId || '',
       iconImageData: !prompt.iconImageId && prompt.iconImageData ? prompt.iconImageData : '',
       iconImageName: prompt.iconImageName || '',

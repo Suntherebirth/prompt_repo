@@ -78,6 +78,8 @@
       portraitImageId: nextPortraitImageId,
       portraitImageData: '',
       portraitImageName: buildPromptImageName(mainCategory, subCategory, content),
+      imageCrop: normalizeImageCropSettings(previousPrompt?.imageCrop),
+      useImageCrop: normalizeImageCropUsage(previousPrompt?.useImageCrop),
       irp,
       variants: previousPrompt?.variants || [],
       media: previousPrompt?.media || [],
@@ -87,6 +89,14 @@
       iconImageName: previousPrompt?.iconImageName || '',
       iconIrp: previousPrompt?.iconIrp || '',
     };
+    if (pendingLandscapeImage || removedPromptImages.landscape) {
+      nextPrompt.imageCrop.landscape = { x: 0.5, y: 0.5, zoom: 1 };
+      nextPrompt.useImageCrop.landscape = false;
+    }
+    if (pendingPortraitImage || removedPromptImages.portrait) {
+      nextPrompt.imageCrop.portrait = { x: 0.5, y: 0.5, zoom: 1 };
+      nextPrompt.useImageCrop.portrait = false;
+    }
 
     if (promptFormMode === 'edit' && editingPromptId) {
       prompts = prompts.map(prompt => prompt.id === editingPromptId ? nextPrompt : prompt);

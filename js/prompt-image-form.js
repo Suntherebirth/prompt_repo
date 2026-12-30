@@ -338,6 +338,16 @@
     return slot.imageId ? (promptImageUrlCache.get(slot.imageId) || '') : '';
   }
 
+  function getPromptImageCropStyle(prompt, forceOrientation) {
+    const slot = getPromptImageSlot(prompt, forceOrientation);
+    if (!slot.orientation || prompt?.useImageCrop?.[slot.orientation] !== true) return '';
+    const crop = prompt?.imageCrop?.[slot.orientation] || { x: 0.5, y: 0.5, zoom: 1 };
+    const x = Math.min(100, Math.max(0, Number(crop.x) * 100));
+    const y = Math.min(100, Math.max(0, Number(crop.y) * 100));
+    const zoom = Math.min(4, Math.max(1, Number(crop.zoom) || 1));
+    return `object-position:center;transform-origin:${x}% ${y}%;transform:scale(${zoom})`;
+  }
+
   // fallback 없이 해당 방향 전용 필드(id 또는 data)가 실제로 존재하는지만 확인한다.
   function promptHasOrientationImage(prompt, orientation) {
     if (!prompt) return false;
