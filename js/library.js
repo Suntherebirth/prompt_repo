@@ -230,30 +230,34 @@
       : prompt?.variants?.find(item => item.id === variantId);
     const another = target?.another?.find(item => item.id === anotherId);
     if (!another || !confirm('이 어나더를 현재 컨셉의 모든 에셋에서 삭제하시겠습니까?')) return;
-    const removedIds = getAssetConceptSlots(prompts)
-      .filter(entry => entry.variantId === variantId)
-      .flatMap(({ slot }) =>
-      (slot.another || [])
-        .filter(item => item.id === anotherId)
-        .flatMap(item => [
-          item.imageId,
-          item.portraitImageId,
-          ...(Array.isArray(item.media) ? item.media.map(media => media.mediaId) : []),
-        ])
+    const anotherKey = String(another.anotherKey || '').trim();
+    const isDeletedAnother = item => (
+      item?.id === anotherId
+      || (!!anotherKey && String(item?.anotherKey || '').trim() === anotherKey)
     );
-    getAssetConceptSlots(prompts)
-      .filter(entry => entry.variantId === variantId)
-      .forEach(({ slot }) => {
-      slot.another = (slot.another || []).filter(item => item.id !== anotherId);
+    const conceptSlots = getAssetConceptSlots(prompts);
+    const peerSlots = conceptSlots.filter(getAssetConceptPeerFilter(conceptSlots, variantId));
+    const removedIds = peerSlots
+      .flatMap(({ slot }) =>
+        (slot.another || [])
+          .filter(isDeletedAnother)
+          .flatMap(item => [
+            item.imageId,
+            item.portraitImageId,
+            ...(Array.isArray(item.media) ? item.media.map(media => media.mediaId) : []),
+          ])
+      );
+    peerSlots.forEach(({ slot }) => {
+      slot.another = (slot.another || []).filter(item => !isDeletedAnother(item));
     });
-    if (activeAssetAnotherId === anotherId) activeAssetAnotherId = '';
+    if (activeAssetAnotherId === anotherId) resetAssetAnotherState();
     save();
     for (const imageId of removedIds.filter(Boolean)) {
       await deleteImageIfOrphaned(imageId);
     }
     render();
     renderAssetMediaManagerList();
-    showToast('어나더 사진을 삭제했습니다');
+    showToast('어나더를 삭제했습니다');
   }
 
   function openAssetAnotherModal(promptId, variantId, anotherId = null) {
