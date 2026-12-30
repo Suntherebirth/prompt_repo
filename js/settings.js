@@ -398,7 +398,7 @@
 
   function normalizeAssetGridColumns(value) {
     const columns = Number.parseInt(value, 10);
-    return Number.isInteger(columns) && columns >= 2 && columns <= 6 ? columns : 5;
+    return Number.isInteger(columns) && columns >= 1 && columns <= 6 ? columns : 5;
   }
 
   function renderAssetGridSettings() {
@@ -484,6 +484,7 @@
     assetGridColumns = normalizeAssetGridColumns(columns);
     renderAssetGridSettings();
     saveSettings();
+    if (typeof renderAssetManagement === 'function' && !activeAssetPromptId) renderAssetManagement();
     if (options.notify) showToast(`에셋 그리드를 ${assetGridColumns}열로 표시합니다`);
   }
 

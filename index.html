@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; object-src 'none'; base-uri 'self'; form-action 'none'" />
   <title>프롬프트 저장소</title>
-  <link rel="stylesheet" href="./css/styles.css?v=20261231-ipad-crop-1" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261231-single-3" />
 </head>
 <body>
 
@@ -406,6 +406,13 @@
       </div>
     </div>
     <div class="settings-drawer-body asset-settings-view" id="asset-settings-view">
+      <button class="asset-settings-manage asset-settings-autoplay" id="asset-grid-media-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="asset-grid-media-title" aria-describedby="asset-grid-media-description" onclick="toggleAssetGridMediaPlayback()">
+        <span class="asset-settings-copy">
+          <strong id="asset-grid-media-title">동영상 자동 재생</strong>
+          <span id="asset-grid-media-description">목록에 보이는 카드만 무음으로 재생합니다.</span>
+        </span>
+        <span class="asset-settings-switch" aria-hidden="true"></span>
+      </button>
       <button class="asset-settings-manage" type="button" aria-labelledby="asset-settings-manage-title" aria-describedby="asset-settings-manage-description" onclick="openAssetMediaManagerModal()">
         <span class="asset-settings-copy">
           <strong id="asset-settings-manage-title">컨셉, 미디어 및 IRP 관리</strong>
@@ -437,8 +444,10 @@
         <div class="asset-settings-row">
           <div class="asset-settings-copy">
             <strong id="asset-settings-grid-title">한 줄에 표시할 카드 수</strong>
+            <span>1열은 가로 사진에서 사진 옆에 정보를 보여 줍니다. 세로 사진에서는 2열로 표시됩니다.</span>
           </div>
           <div class="asset-settings-choices" role="group" aria-labelledby="asset-settings-grid-title">
+            <button class="settings-level-btn" type="button" data-asset-grid-columns="1" title="가로 사진 보기에서 사진 옆에 정보를 표시합니다" onclick="setAssetGridColumns(1)">1열</button>
             <button class="settings-level-btn" type="button" data-asset-grid-columns="2" onclick="setAssetGridColumns(2)">2열</button>
             <button class="settings-level-btn" type="button" data-asset-grid-columns="3" onclick="setAssetGridColumns(3)">3열</button>
             <button class="settings-level-btn" type="button" data-asset-grid-columns="4" onclick="setAssetGridColumns(4)">4열</button>
@@ -466,13 +475,6 @@
       </section>
       <section class="asset-settings-group" aria-labelledby="asset-settings-playback-title">
         <h3 id="asset-settings-playback-title">미디어 재생</h3>
-        <button class="asset-settings-row asset-settings-switch-row" id="asset-grid-media-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="asset-grid-media-title" aria-describedby="asset-grid-media-description" onclick="toggleAssetGridMediaPlayback()">
-          <span class="asset-settings-copy">
-            <strong id="asset-grid-media-title">목록에서 미디어 자동 재생</strong>
-            <span id="asset-grid-media-description">화면에 보이는 카드의 GIF와 동영상을 무음으로 재생합니다.</span>
-          </span>
-          <span class="asset-settings-switch" aria-hidden="true"></span>
-        </button>
         <button class="asset-settings-row asset-settings-switch-row" id="asset-media-muted-toggle-btn" type="button" role="switch" aria-checked="false" onclick="toggleAssetMediaMuted()">
           <span class="asset-settings-copy"><strong>음소거</strong></span>
           <span class="asset-settings-switch" aria-hidden="true"></span>
@@ -718,16 +720,16 @@
 <script src="./js/db-images.js"></script>
 <script src="./js/export-metadata-sanitizer.js"></script>
 <script src="./js/category-config.js"></script>
-<script src="./js/storage.js"></script>
+<script src="./js/storage.js?v=20261231-single-1"></script>
 <script src="./js/prompt-model.js?v=20261231-ipad-crop-1"></script>
 <script src="./js/prompt-image-form.js?v=20261231-ipad-crop-1"></script>
 <script src="./js/tag-preview.js"></script>
 <script src="./js/preview.js"></script>
 <script src="./js/image-viewer.js"></script>
 <script src="./js/category-manage.js"></script>
-<script src="./js/settings.js"></script>
-<script src="./js/library.js?v=20261231-ipad-crop-1"></script>
-<script src="./js/composed-editor.js?v=20261231-ipad-crop-1"></script>
+<script src="./js/settings.js?v=20261231-single-1"></script>
+<script src="./js/library.js?v=20261231-single-1"></script>
+<script src="./js/composed-editor.js?v=20261231-single-1"></script>
 <script src="./js/composition.js?v=20261231-ipad-crop-1"></script>
 <script src="./js/backup.js?v=20260819-debug-log-2" onerror="window.writeBackupDebugLog('backup.js 요청 실패', this.src)"></script>
 <script src="./js/dnd.js"></script>

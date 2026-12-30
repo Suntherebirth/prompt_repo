@@ -267,6 +267,7 @@
       assetImageOrientation,
       showMissingAssetVersions,
       includeRestrictedAssetConcepts,
+      isAssetGridMediaPlaybackEnabled,
       isAssetMediaMuted,
       assetMediaPlaybackMode,
     };
@@ -308,6 +309,7 @@
     setAssetImageOrientation(storedSettings?.assetImageOrientation ?? 'portrait');
     setShowMissingAssetVersions(storedSettings?.showMissingAssetVersions ?? false);
     setIncludeRestrictedAssetConcepts(storedSettings?.includeRestrictedAssetConcepts);
+    setAssetGridMediaPlayback(storedSettings?.isAssetGridMediaPlaybackEnabled, { persist: false });
     setAssetMediaMuted(storedSettings?.isAssetMediaMuted ?? false);
     setAssetMediaPlaybackMode(storedSettings?.assetMediaPlaybackMode ?? (
       storedSettings?.isAssetMediaLoopEnabled ? 'repeat' : 'single'

@@ -120,7 +120,7 @@
   }
 
   function resetAssetAnotherState() {
-    stopAssetGridMediaPlayback({ disable: false });
+    stopAssetGridMediaPlayback();
     activeAssetAnotherId = '';
     pendingAssetAnotherId = null;
     activeAssetTransitionText = '';
@@ -623,7 +623,7 @@
       previousImage.className = 'asset-management-card-crossfade-previous';
       previousImage.src = previousSrc;
       previousImage.alt = '';
-      card.prepend(previousImage);
+      getAssetCardPhotoContainer(card).prepend(previousImage);
     });
     assetAnotherGridCrossfadeTimer = window.setTimeout(() => {
       assetAnotherGridCrossfadeTimer = null;
@@ -691,6 +691,10 @@
     return findAssetVariantForPrompt(prompt, variantId)?.id || variantId;
   }
 
+  function getAssetCardPhotoContainer(card) {
+    return card?.querySelector(':scope > .asset-management-card-photo') || card;
+  }
+
   function getAssetCurrentImageSrc(container) {
     return container?.querySelector(':scope > img:not(.asset-concept-wipe-previous):not(.asset-management-card-crossfade-previous):not(.asset-management-live-media), :scope > .asset-crop-image-frame > img')?.src || '';
   }
@@ -700,7 +704,7 @@
     if (!view || leftPanelTab !== 'asset') return null;
     return {
       cards: new Map([...view.querySelectorAll('.asset-management-card')]
-        .map(card => [card.dataset.promptId, getAssetCurrentImageSrc(card)])),
+        .map(card => [card.dataset.promptId, getAssetCurrentImageSrc(getAssetCardPhotoContainer(card))])),
       detail: getAssetCurrentImageSrc(view.querySelector('.asset-management-detail-image')),
     };
   }
@@ -714,7 +718,7 @@
     view.querySelectorAll('.asset-concept-wipe-previous').forEach(image => image.remove());
     const targets = [
       ...[...view.querySelectorAll('.asset-management-card')]
-        .map(card => [card, snapshot.cards.get(card.dataset.promptId)]),
+        .map(card => [getAssetCardPhotoContainer(card), snapshot.cards.get(card.dataset.promptId)]),
       [view.querySelector('.asset-management-detail-image'), snapshot.detail],
     ].filter(([container]) => !!container);
     targets.forEach(([container, previousSrc], index) => {
@@ -943,7 +947,6 @@
       : null;
 
     if (activePrompt) {
-      isAssetGridMediaPlaybackEnabled = false;
       renderLibraryHeader();
       const detailVariantId = findAssetVariantForPrompt(activePrompt, activeAssetVariantId)?.id || activeAssetVariantId;
       const activeVariant = getAssetPromptVariant(activePrompt);
@@ -1245,11 +1248,12 @@
       if (!hasVariant) return false;
       return promptHasOrientationImage(photo, assetImageOrientation);
     });
+    const isSingleColumn = assetGridColumns === 1 && assetImageOrientation === 'landscape';
     view.innerHTML = `
       ${activeAssetTagFilter
         ? `<div class="asset-management-filter-bar"><span class="workspace-asset-filter" aria-current="true"><span>${esc(activeAssetTagFilter)}</span></span></div>`
         : ''}
-      <div class="asset-management-grid">
+      <div class="asset-management-grid${isSingleColumn ? ' is-single' : ''}${assetGridColumns === 1 && !isSingleColumn ? ' is-single-fallback' : ''}">
         ${corePrompts.map(prompt => {
         const activeVariant = getAssetPromptVariant(prompt);
         const another = activeAssetAnotherId
@@ -1262,13 +1266,30 @@
         if (hasStoredImage && !imageSrc) pendingLoads.push(photo);
         const label = prompt.content || prompt.imageName || '이름 없는 에셋';
         const description = formatPromptDescriptionForDisplay(prompt.description);
+        const photoMarkup = imageSrc
+          ? `<span class="asset-crop-image-frame"><img src="${imageSrc}" alt="${esc(label)}" style="${getPromptImageCropStyle(photo, assetImageOrientation)}" /></span>`
+          : `<span class="empty-state${hasStoredImage ? '' : ' image-empty'}">${hasStoredImage
+            ? '이미지 로딩 중'
+            : '<span class="asset-management-missing-mark" aria-label="미수집 컨셉">?</span>'}</span>`;
+        if (isSingleColumn) {
+          const tags = normalizePromptTags(prompt.tags);
+          return `
+            <article class="asset-management-card asset-management-card--single preview-tag-image-card" data-prompt-id="${esc(prompt.id)}" title="${esc(label)}">
+              <div class="asset-management-card-photo">${photoMarkup}</div>
+              <div class="asset-management-card-side">
+                <div class="asset-management-card-icon is-empty" data-card-icon-prompt-id="${esc(prompt.id)}"><span aria-hidden="true">?</span></div>
+                <div class="asset-management-card-copy">
+                  <span class="asset-management-card-name">${esc(label)}</span>
+                  ${description ? `<span class="asset-management-card-description">${esc(description)}</span>` : ''}
+                  ${tags.length ? `<span class="asset-management-card-tags">${tags.map(tag => `<span class="asset-management-card-tag">${esc(tag)}</span>`).join('')}</span>` : ''}
+                </div>
+              </div>
+            </article>
+          `;
+        }
         return `
           <article class="asset-management-card preview-tag-image-card" data-prompt-id="${esc(prompt.id)}" title="${esc(label)}">
-            ${imageSrc
-              ? `<span class="asset-crop-image-frame"><img src="${imageSrc}" alt="${esc(label)}" style="${getPromptImageCropStyle(photo, assetImageOrientation)}" /></span>`
-              : `<span class="empty-state${hasStoredImage ? '' : ' image-empty'}">${hasStoredImage
-                ? '이미지 로딩 중'
-                : '<span class="asset-management-missing-mark" aria-label="미수집 컨셉">?</span>'}</span>`}
+            ${photoMarkup}
             <span class="asset-management-card-name">${esc(label)}</span>
             ${description ? `<span class="asset-management-card-description">${esc(description)}</span>` : ''}
           </article>
@@ -1278,8 +1299,9 @@
     `;
     view.classList.remove('asset-detail-entering');
 
+    if (isSingleColumn) renderAssetCardIcons(view, corePrompts);
     view.querySelectorAll('.asset-management-card').forEach(card => {
-      card.addEventListener('click', () => openAssetPromptDetail(card.dataset.promptId, card.getBoundingClientRect()));
+      card.addEventListener('click', () => openAssetPromptDetail(card.dataset.promptId, getAssetCardPhotoContainer(card).getBoundingClientRect()));
     });
     if (pendingLoads.length) {
       Promise.all(pendingLoads.map(item => loadAssetImageItem(item, assetImageOrientation)))
@@ -1299,35 +1321,48 @@
     return Array.isArray(owner?.media) ? owner.media.filter(Boolean) : [];
   }
 
+  const ASSET_GRID_MEDIA_FADE_MS = 480;
+
+  function fadeOutAssetGridMediaElement(element) {
+    if (!element) return;
+    element.classList.remove('is-visible');
+    element.classList.add('is-leaving');
+    if (element.tagName === 'VIDEO') element.pause();
+    window.setTimeout(() => {
+      element.removeAttribute('src');
+      if (element.tagName === 'VIDEO') element.load();
+      element.remove();
+    }, ASSET_GRID_MEDIA_FADE_MS + 40);
+  }
+
   function stopAssetGridCardMedia(card) {
     if (!card) return;
     const currentToken = assetGridMediaTokens.get(card) || 0;
     assetGridMediaTokens.set(card, currentToken + 1);
     const player = activeAssetGridMediaPlayers.get(card);
     if (player?.timer) window.clearTimeout(player.timer);
-    if (player?.element?.tagName === 'VIDEO') player.element.pause();
-    if (player?.element) {
-      player.element.removeAttribute('src');
-      if (player.element.tagName === 'VIDEO') player.element.load();
-      player.element.remove();
-    }
+    card.querySelectorAll('.asset-management-card-media').forEach(fadeOutAssetGridMediaElement);
     activeAssetGridMediaPlayers.delete(card);
     card.classList.remove('is-playing-grid-media');
   }
 
-  function stopAssetGridMediaPlayback(options = {}) {
+  function stopAssetGridMediaPlayback() {
     assetGridMediaObserver?.disconnect();
     assetGridMediaObserver = null;
     [...activeAssetGridMediaPlayers.keys()].forEach(stopAssetGridCardMedia);
     assetGridMediaIndexes.clear();
-    if (options.disable) isAssetGridMediaPlaybackEnabled = false;
   }
 
   function toggleAssetGridMediaPlayback() {
-    if (leftPanelTab !== 'asset' || activeAssetPromptId) return;
-    isAssetGridMediaPlaybackEnabled = !isAssetGridMediaPlaybackEnabled;
+    setAssetGridMediaPlayback(!isAssetGridMediaPlaybackEnabled);
+  }
+
+  function setAssetGridMediaPlayback(enabled, options = {}) {
+    isAssetGridMediaPlaybackEnabled = enabled === true;
     stopAssetGridMediaPlayback();
     renderAssetMediaPlaybackSettings();
+    if (options.persist === false) return;
+    saveSettings();
     renderLibraryHeader();
     if (isAssetGridMediaPlaybackEnabled) syncAssetGridMediaPlayback();
   }
@@ -1363,25 +1398,40 @@
     }).forEach(startAssetGridCardMedia);
   }
 
-  async function startAssetGridCardMedia(card) {
-    if (!card || activeAssetGridMediaPlayers.has(card)) return;
-    if (!isAssetGridMediaPlaybackEnabled || activeAssetPromptId || leftPanelTab !== 'asset') return;
+  function advanceAssetGridCardMedia(card, prompt, nextIndex, token) {
+    if (token !== assetGridMediaTokens.get(card) || !isAssetGridMediaPlaybackEnabled) return;
+    assetGridMediaIndexes.set(prompt.id, nextIndex);
+    const current = activeAssetGridMediaPlayers.get(card);
+    if (current?.timer) window.clearTimeout(current.timer);
+    // 이전 미디어는 다음 미디어가 페이드인을 시작할 때까지 그대로 남겨 암전을 막는다.
+    startAssetGridCardMedia(card, { previous: current?.element || null });
+  }
+
+  async function startAssetGridCardMedia(card, options = {}) {
+    const previous = options.previous || null;
+    if (!card || (activeAssetGridMediaPlayers.has(card) && !previous)) return;
+    const abort = () => {
+      if (previous) fadeOutAssetGridMediaElement(previous);
+      activeAssetGridMediaPlayers.delete(card);
+      card.classList.remove('is-playing-grid-media');
+    };
+    if (!isAssetGridMediaPlaybackEnabled || activeAssetPromptId || leftPanelTab !== 'asset') return abort();
     const prompt = prompts.find(item => String(item.id) === String(card.dataset.promptId));
     const media = getAssetGridMediaItems(prompt);
-    if (!prompt || !media.length) return;
+    if (!prompt || !media.length) return abort();
 
     const token = (assetGridMediaTokens.get(card) || 0) + 1;
     assetGridMediaTokens.set(card, token);
-    const index = assetGridMediaIndexes.get(prompt.id) || 0;
-    const entry = media[index % media.length];
+    const index = (assetGridMediaIndexes.get(prompt.id) || 0) % media.length;
+    const entry = media[index];
+    const nextIndex = (index + 1) % media.length;
     const src = entry.data || (entry.mediaId ? await getPromptImageObjectUrl(entry.mediaId) : '');
-    if (!src || token !== assetGridMediaTokens.get(card) || !card.isConnected) return;
-    if (!isAssetGridMediaPlaybackEnabled || activeAssetPromptId || leftPanelTab !== 'asset') return;
+    if (token !== assetGridMediaTokens.get(card)) return;
+    if (!src || !card.isConnected || !isAssetGridMediaPlaybackEnabled || activeAssetPromptId || leftPanelTab !== 'asset') return abort();
 
     const isVideo = String(entry.mimeType || '').startsWith('video/');
     const player = document.createElement(isVideo ? 'video' : 'img');
     player.className = 'asset-management-card-media';
-    player.src = src;
     player.alt = '';
     const activePlayer = { element: player, timer: null };
     activeAssetGridMediaPlayers.set(card, activePlayer);
@@ -1390,36 +1440,66 @@
       player.muted = true;
       player.defaultMuted = true;
       player.playsInline = true;
-      player.autoplay = true;
+      player.setAttribute('playsinline', '');
+      player.setAttribute('muted', '');
       player.controls = false;
       player.loop = media.length === 1;
-      player.preload = 'metadata';
-      player.addEventListener('ended', () => {
-        if (token !== assetGridMediaTokens.get(card) || !isAssetGridMediaPlaybackEnabled) return;
-        assetGridMediaIndexes.set(prompt.id, (index + 1) % media.length);
-        stopAssetGridCardMedia(card);
-        startAssetGridCardMedia(card);
-      }, { once: true });
+      player.preload = 'auto';
+      player.addEventListener('ended', () => advanceAssetGridCardMedia(card, prompt, nextIndex, token), { once: true });
     }
+    player.src = src;
 
-    card.appendChild(player);
+    getAssetCardPhotoContainer(card).appendChild(player);
     const ready = await waitForAssetMediaReady(player, isVideo);
-    if (!ready || token !== assetGridMediaTokens.get(card) || !card.isConnected) {
-      stopAssetGridCardMedia(card);
+    if (token !== assetGridMediaTokens.get(card)) {
+      player.remove();
       return;
     }
-    card.classList.add('is-playing-grid-media');
+    if (!ready || !card.isConnected) {
+      player.remove();
+      abort();
+      return;
+    }
 
     if (isVideo) {
-      player.play().catch(() => stopAssetGridCardMedia(card));
-    } else if (media.length > 1) {
-      activePlayer.timer = window.setTimeout(() => {
-        if (token !== assetGridMediaTokens.get(card)) return;
-        assetGridMediaIndexes.set(prompt.id, (index + 1) % media.length);
-        stopAssetGridCardMedia(card);
-        startAssetGridCardMedia(card);
-      }, 5000);
+      try {
+        await player.play();
+        await waitForAssetVideoFrame(player);
+      } catch {
+        if (token === assetGridMediaTokens.get(card)) {
+          player.remove();
+          abort();
+        }
+        return;
+      }
+      if (token !== assetGridMediaTokens.get(card)) return;
     }
+
+    card.classList.add('is-playing-grid-media');
+    window.requestAnimationFrame(() => player.classList.add('is-visible'));
+    if (previous) window.setTimeout(() => fadeOutAssetGridMediaElement(previous), ASSET_GRID_MEDIA_FADE_MS);
+
+    if (!isVideo && media.length > 1) {
+      activePlayer.timer = window.setTimeout(
+        () => advanceAssetGridCardMedia(card, prompt, nextIndex, token),
+        5000,
+      );
+    }
+  }
+
+  function waitForAssetVideoFrame(player) {
+    return new Promise(resolve => {
+      const fallback = window.setTimeout(resolve, 250);
+      const done = () => {
+        window.clearTimeout(fallback);
+        resolve();
+      };
+      if (typeof player.requestVideoFrameCallback === 'function') {
+        player.requestVideoFrameCallback(done);
+      } else {
+        player.addEventListener('timeupdate', done, { once: true });
+      }
+    });
   }
 
   async function loadAssetImageItem(item, orientation) {
@@ -1469,7 +1549,7 @@
   }
 
   function openAssetPromptDetail(promptId, sourceRect = null) {
-    stopAssetGridMediaPlayback({ disable: true });
+    stopAssetGridMediaPlayback();
     const nextPromptId = String(promptId || '');
     if (!assetConceptAllowsPrompt(getAssetVariantScope(activeAssetVariantId), nextPromptId)) {
       activeAssetVariantId = 'base';
@@ -2468,6 +2548,18 @@
       if (!dot) return;
       dot.classList.toggle('is-filled', !!item.irp);
       dot.title = item.irp ? 'IRP 등록됨' : 'IRP 미등록';
+    });
+  }
+
+  function renderAssetCardIcons(view, promptList) {
+    view.querySelectorAll('[data-card-icon-prompt-id]').forEach(async target => {
+      const prompt = promptList.find(item => String(item.id) === target.dataset.cardIconPromptId);
+      const src = prompt?.iconImageData || (
+        prompt?.iconImageId ? await getPromptImageObjectUrl(prompt.iconImageId) : ''
+      );
+      if (!src || !target.isConnected) return;
+      target.classList.remove('is-empty');
+      target.innerHTML = `<img src="${esc(src)}" alt="" />`;
     });
   }
 

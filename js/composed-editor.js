@@ -489,7 +489,7 @@
       clearPromptDescriptionPreview({ feedback: true });
     }
     if (leftPanelTab !== 'asset') {
-      stopAssetGridMediaPlayback({ disable: true });
+      stopAssetGridMediaPlayback();
       resetAssetAnotherState();
       activeAssetPromptId = null;
     }
@@ -512,7 +512,7 @@
 
   function toggleWorkspaceTab() {
     if (leftPanelTab === 'asset') {
-      stopAssetGridMediaPlayback({ disable: true });
+      stopAssetGridMediaPlayback();
     }
     if (leftPanelTab === 'prompt') {
       setLeftPanelTab('combo');
