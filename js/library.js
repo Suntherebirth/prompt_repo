@@ -1764,7 +1764,8 @@
       : (prompt?.variants || []).find(item => item.id === editingAssetMediaVariantId)?.label || '컨셉';
     const title = document.getElementById('asset-media-modal-title');
     const photoLabel = another?.anotherKey || '기본 사진';
-    if (title) title.textContent = `${prompt?.content || '에셋'} · ${variantLabel} · ${photoLabel} 미디어`;
+    if (title) title.textContent = `${prompt?.content || '에셋'} · ${variantLabel} · ${photoLabel} 미디어 일괄 업로드`;
+    renderAssetMediaFileSelection();
     document.getElementById('asset-media-modal')?.classList.add('open');
   }
 
@@ -1779,9 +1780,50 @@
     if (event.target.id === 'asset-media-modal') closeAssetMediaModal();
   }
 
-  async function saveAssetMedia() {
-    const files = [...(document.getElementById('asset-media-files')?.files || [])]
+  function formatAssetMediaFileSize(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+    const value = bytes / (1024 ** index);
+    return `${value >= 10 || index === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[index]}`;
+  }
+
+  function getSelectedAssetMediaFiles() {
+    return [...(document.getElementById('asset-media-files')?.files || [])]
       .filter(file => file.type.startsWith('video/') || file.type === 'image/gif');
+  }
+
+  function renderAssetMediaFileSelection() {
+    const input = document.getElementById('asset-media-files');
+    const selected = getSelectedAssetMediaFiles();
+    const selectedCount = input?.files?.length || 0;
+    const selection = document.getElementById('asset-media-file-selection');
+    const button = document.getElementById('asset-media-save-button');
+    if (selection) {
+      if (!selected.length) {
+        selection.innerHTML = selectedCount
+          ? '<div class="asset-media-file-selection-empty">GIF 또는 동영상 파일만 업로드할 수 있습니다.</div>'
+          : '<div class="asset-media-file-selection-empty">파일을 아직 선택하지 않았습니다.</div>';
+      } else {
+        const totalBytes = selected.reduce((sum, file) => sum + file.size, 0);
+        selection.innerHTML = `
+          <div class="asset-media-file-selection-summary">
+            <strong>${selected.length}개 선택</strong><span>${formatAssetMediaFileSize(totalBytes)}</span>
+          </div>
+          <ol>${selected.map((file, index) => `
+            <li><span class="asset-media-file-number">${index + 1}</span><span class="asset-media-file-name">${esc(file.name)}</span><span>${formatAssetMediaFileSize(file.size)}</span></li>
+          `).join('')}</ol>
+        `;
+      }
+    }
+    if (button) {
+      button.disabled = selected.length === 0;
+      button.textContent = selected.length ? `${selected.length}개 미디어 업로드` : '미디어 업로드';
+    }
+  }
+
+  async function saveAssetMedia() {
+    const files = getSelectedAssetMediaFiles();
     const irp = document.getElementById('asset-media-irp')?.value.trim() || '';
     if (!editingAssetMediaPromptId) return;
     if (!files.length) {
@@ -1804,8 +1846,13 @@
       return;
     }
     try {
+      const fileInput = document.getElementById('asset-media-files');
+      const saveButton = document.getElementById('asset-media-save-button');
+      if (fileInput) fileInput.disabled = true;
+      if (saveButton) saveButton.disabled = true;
       const media = [];
-      for (const file of files) {
+      for (const [index, file] of files.entries()) {
+        if (saveButton) saveButton.textContent = `${index + 1}/${files.length} 저장 중`;
         const mediaId = await saveImageBlobRecord({
           blob: file,
           mimeType: file.type,
@@ -1828,8 +1875,13 @@
       render();
       renderAssetMediaManagerList();
       showToast(`${media.length}개 미디어를 추가했습니다`);
-    } catch {
+    } catch (error) {
+      console.error('Failed to batch upload asset media', error);
       showToast('미디어 저장 중 오류가 발생했습니다');
+    } finally {
+      const fileInput = document.getElementById('asset-media-files');
+      if (fileInput) fileInput.disabled = false;
+      renderAssetMediaFileSelection();
     }
   }
 

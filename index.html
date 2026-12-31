@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; object-src 'none'; base-uri 'self'; form-action 'none'" />
   <title>프롬프트 저장소</title>
-  <link rel="stylesheet" href="./css/styles.css?v=20261231-single-7" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261231-another-key-card-1" />
 </head>
 <body>
 
@@ -585,14 +585,16 @@
 <div class="modal" id="asset-media-modal" onclick="handleAssetMediaModalBackdrop(event)">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="asset-media-modal-title">
     <div class="modal-header">
-      <h2 id="asset-media-modal-title">움직이는 미디어 추가</h2>
+      <h2 id="asset-media-modal-title">미디어 일괄 업로드</h2>
       <button class="btn btn-secondary btn-sm" type="button" onclick="closeAssetMediaModal()">닫기</button>
     </div>
     <div class="modal-body">
       <div class="add-form" style="padding:0">
         <div>
-          <label>GIF 또는 동영상</label>
-          <input id="asset-media-files" type="file" accept="image/gif,video/*" multiple />
+          <label>GIF 또는 동영상 여러 개 선택</label>
+          <input id="asset-media-files" type="file" accept="image/gif,video/*" multiple onchange="renderAssetMediaFileSelection()" />
+          <div class="settings-option-description">선택한 파일마다 개별 미디어가 만들어집니다. 한 번에 저장할 수 있어요.</div>
+          <div id="asset-media-file-selection" class="asset-media-file-selection" aria-live="polite"></div>
         </div>
         <div>
           <label>IRP (선택)</label>
@@ -602,7 +604,7 @@
     </div>
     <div class="modal-actions">
       <button class="btn btn-secondary" type="button" onclick="closeAssetMediaModal()">취소</button>
-      <button class="btn btn-primary" type="button" onclick="saveAssetMedia()">미디어 추가</button>
+      <button id="asset-media-save-button" class="btn btn-primary" type="button" onclick="saveAssetMedia()">미디어 업로드</button>
     </div>
   </div>
 </div>
@@ -728,7 +730,7 @@
 <script src="./js/image-viewer.js"></script>
 <script src="./js/category-manage.js"></script>
 <script src="./js/settings.js?v=20261231-single-1"></script>
-<script src="./js/library.js?v=20261231-cropfade-1"></script>
+<script src="./js/library.js?v=20261231-batch-media-1"></script>
 <script src="./js/composed-editor.js?v=20261231-single-1"></script>
 <script src="./js/composition.js?v=20261231-ipad-crop-1"></script>
 <script src="./js/backup.js?v=20260819-debug-log-2" onerror="window.writeBackupDebugLog('backup.js 요청 실패', this.src)"></script>
