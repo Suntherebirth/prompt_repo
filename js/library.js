@@ -1793,6 +1793,123 @@
       .filter(file => file.type.startsWith('video/') || file.type === 'image/gif');
   }
 
+  async function getAssetMediaFingerprint(blob) {
+    if (!window.crypto?.subtle) {
+      throw new Error('이 브라우저에서는 미디어 중복 검사를 사용할 수 없습니다');
+    }
+    const digest = await window.crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    return [...new Uint8Array(digest)]
+      .map(byte => byte.toString(16).padStart(2, '0'))
+      .join('');
+  }
+
+  async function getExistingAssetMediaFingerprints(owner) {
+    const fingerprints = new Set();
+    for (const media of Array.isArray(owner?.media) ? owner.media : []) {
+      let blob = null;
+      if (media?.data) {
+        blob = dataUrlToBlob(media.data);
+      } else if (media?.mediaId) {
+        blob = (await getImageRecord(media.mediaId))?.blob || null;
+      }
+      if (blob) fingerprints.add(await getAssetMediaFingerprint(blob));
+    }
+    return fingerprints;
+  }
+
+  function getAllAssetMediaOwners() {
+    const owners = [];
+    const collect = (item) => {
+      if (!item) return;
+      owners.push(item);
+      (Array.isArray(item.another) ? item.another : []).forEach(another => owners.push(another));
+    };
+    prompts.forEach(prompt => {
+      collect(prompt);
+      (Array.isArray(prompt.variants) ? prompt.variants : []).forEach(collect);
+    });
+    return owners;
+  }
+
+  async function deduplicateExistingAssetMedia() {
+    if (!confirm('등록된 미디어를 검사해 같은 사진 안의 중복 파일을 정리할까요? 첫 번째 파일만 남습니다.')) return;
+    const button = document.getElementById('asset-media-deduplicate-button');
+    if (button) {
+      button.disabled = true;
+      button.textContent = '중복 검사 중';
+    }
+
+    const removedMediaIds = [];
+    let removedCount = 0;
+    let skippedCount = 0;
+
+    try {
+      if (!window.crypto?.subtle) {
+        throw new Error('이 브라우저에서는 미디어 중복 검사를 사용할 수 없습니다');
+      }
+      for (const owner of getAllAssetMediaOwners()) {
+        const existing = Array.isArray(owner.media) ? owner.media : [];
+        const fingerprints = new Set();
+        const unique = [];
+
+        for (const media of existing) {
+          let blob = null;
+          try {
+            if (media?.data) {
+              blob = dataUrlToBlob(media.data);
+            } else if (media?.mediaId) {
+              blob = (await getImageRecord(media.mediaId))?.blob || null;
+            }
+            if (!blob) {
+              unique.push(media);
+              skippedCount += 1;
+              continue;
+            }
+
+            const fingerprint = await getAssetMediaFingerprint(blob);
+            if (fingerprints.has(fingerprint)) {
+              removedCount += 1;
+              if (media.mediaId) removedMediaIds.push(media.mediaId);
+              continue;
+            }
+            fingerprints.add(fingerprint);
+            unique.push(media);
+          } catch (error) {
+            console.warn('Skipped unreadable asset media during duplicate cleanup', error);
+            unique.push(media);
+            skippedCount += 1;
+          }
+        }
+        owner.media = unique;
+      }
+
+      if (!removedCount) {
+        showToast(skippedCount ? `중복은 없고 읽을 수 없는 ${skippedCount}개는 유지했습니다` : '중복 미디어가 없습니다');
+        return;
+      }
+
+      save();
+      for (const mediaId of uniqueInOrder(removedMediaIds)) {
+        await deleteImageIfOrphaned(mediaId);
+      }
+      render();
+      renderAssetMediaManagerList();
+      showToast(
+        skippedCount
+          ? `중복 ${removedCount}개를 삭제하고 읽을 수 없는 ${skippedCount}개는 유지했습니다`
+          : `중복 미디어 ${removedCount}개를 삭제했습니다`
+      );
+    } catch (error) {
+      console.error('Failed to deduplicate existing asset media', error);
+      showToast('중복 미디어 검사 중 오류가 발생했습니다');
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = '중복 미디어 정리';
+      }
+    }
+  }
+
   function renderAssetMediaFileSelection() {
     const input = document.getElementById('asset-media-files');
     const selected = getSelectedAssetMediaFiles();
@@ -1850,9 +1967,30 @@
       const saveButton = document.getElementById('asset-media-save-button');
       if (fileInput) fileInput.disabled = true;
       if (saveButton) saveButton.disabled = true;
+      const mediaOwner = another || target;
+      const knownFingerprints = await getExistingAssetMediaFingerprints(mediaOwner);
+      const uniqueFiles = [];
+      let duplicateCount = 0;
+
+      if (saveButton) saveButton.textContent = '중복 확인 중';
+      for (const file of files) {
+        const fingerprint = await getAssetMediaFingerprint(file);
+        if (knownFingerprints.has(fingerprint)) {
+          duplicateCount += 1;
+          continue;
+        }
+        knownFingerprints.add(fingerprint);
+        uniqueFiles.push(file);
+      }
+
+      if (!uniqueFiles.length) {
+        showToast(`${duplicateCount}개는 이미 등록된 중복 미디어라 제외했습니다`, 'warning');
+        return;
+      }
+
       const media = [];
-      for (const [index, file] of files.entries()) {
-        if (saveButton) saveButton.textContent = `${index + 1}/${files.length} 저장 중`;
+      for (const [index, file] of uniqueFiles.entries()) {
+        if (saveButton) saveButton.textContent = `${index + 1}/${uniqueFiles.length} 저장 중`;
         const mediaId = await saveImageBlobRecord({
           blob: file,
           mimeType: file.type,
@@ -1868,13 +2006,16 @@
         });
       }
 
-      const mediaOwner = another || target;
       mediaOwner.media = [...(Array.isArray(mediaOwner.media) ? mediaOwner.media : []), ...media];
       save();
       closeAssetMediaModal();
       render();
       renderAssetMediaManagerList();
-      showToast(`${media.length}개 미디어를 추가했습니다`);
+      showToast(
+        duplicateCount
+          ? `${media.length}개를 추가하고 중복 ${duplicateCount}개는 제외했습니다`
+          : `${media.length}개 미디어를 추가했습니다`
+      );
     } catch (error) {
       console.error('Failed to batch upload asset media', error);
       showToast('미디어 저장 중 오류가 발생했습니다');
