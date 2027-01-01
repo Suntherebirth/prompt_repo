@@ -956,7 +956,7 @@
     imageCard.addEventListener('gestureend', event => event.preventDefault());
   }
 
-  function renderAssetProfile(prompt, tags) {
+  function renderAssetProfile(prompt, tags, landscapeSrc = '') {
     const description = String(prompt.description || '');
     const [name = '', birthDate = '', height = '', weight = '', ...notes] = description
       .split(description.includes('|') ? '|' : '_')
@@ -970,10 +970,22 @@
     const typedValue = value => `<span class="asset-profile-value" data-profile-value><span>${esc(value)}</span><span aria-hidden="true"></span></span>`;
     const nickname = prompt.content || '이름 없는 에셋';
     const note = notes.filter(Boolean).join(' | ');
+    const hasLandscapeImage = promptHasOrientationImage(prompt, 'landscape');
+    const normalizedAdditionalInfo = normalizeAdditionalInfoValues(prompt.additionalInfo);
+    const additionalInfo = normalizeAdditionalInfoFields(additionalInfoFields).map((field, index) => {
+      const values = normalizedAdditionalInfo[field.id] || [];
+      return {
+        ...field,
+        index,
+        values: field.multiple ? values : values.slice(0, 1),
+      };
+    });
     return `
-      <section class="asset-detail-profile" aria-label="에셋 인물 정보">
-        <div class="asset-profile-portrait" data-profile-reveal data-profile-sequence="0">
-          <div class="asset-management-detail-icon is-empty" data-icon-prompt-id="${esc(prompt.id)}"></div>
+      <section class="asset-detail-profile" aria-label="에셋 인물 정보" style="--profile-private-delay:${Math.max(0, tags.length - 1) * 60 + 420}ms">
+        <div class="asset-profile-landscape${hasLandscapeImage ? '' : ' is-empty'}" data-profile-reveal data-profile-sequence="0">
+          ${landscapeSrc
+            ? `<img src="${esc(landscapeSrc)}" alt="${esc(prompt.content || '에셋 가로 프로필 사진')}" style="${getPromptImageCropStyle(prompt, 'landscape')}" />`
+            : `<span>${hasLandscapeImage ? '이미지 로딩 중' : '?'}</span>`}
         </div>
         <div class="asset-profile-alias" data-profile-reveal data-profile-sequence="1">
           <button class="asset-management-detail-name" type="button" data-detail-image-toggle aria-pressed="true">${typedValue(nickname)}</button>
@@ -984,6 +996,43 @@
             <div class="asset-profile-field-value">${typedValue(value || '미등록')}</div>
           </div>
         `).join('')}
+        <section class="asset-profile-expansion-slot${additionalInfoRevealMode === 'item' ? ' is-item-reveal' : ''}" aria-label="추가 정보">
+          ${additionalInfoRevealMode === 'all' ? `<button class="asset-profile-additional-lock" type="button" aria-label="비공개 정보 잠금 해제" aria-expanded="false">
+            <span class="asset-profile-private-lock" aria-hidden="true">
+              <svg viewBox="0 0 48 48">
+                <path class="asset-profile-private-shackle" d="M15 22v-7a9 9 0 0 1 18 0v7" />
+                <rect class="asset-profile-private-body" x="9" y="20" width="30" height="24" rx="7" />
+                <circle class="asset-profile-private-keyhole" cx="24" cy="30" r="2.7" />
+                <path class="asset-profile-private-keyhole" d="M24 32v5" />
+              </svg>
+            </span>
+            <span class="asset-profile-lock-copy">
+              <strong>비공개 정보</strong>
+              <span>터치하여 열람</span>
+            </span>
+            <span class="asset-profile-private-aperture" aria-hidden="true"></span>
+          </button>` : ''}
+          ${additionalInfo.map(({ id, label, values, index }) => `
+            <div class="asset-profile-additional-item" data-additional-info-id="${esc(id)}" style="--additional-info-index:${index}">
+              ${additionalInfoRevealMode === 'item' ? `<button class="asset-profile-item-lock" type="button" aria-label="${esc(label)} 비공개 정보 열람" aria-expanded="false">
+                <span class="asset-profile-private-lock is-item-lock" aria-hidden="true">
+                  <svg viewBox="0 0 48 48">
+                    <path class="asset-profile-private-shackle" d="M15 22v-7a9 9 0 0 1 18 0v7" />
+                    <rect class="asset-profile-private-body" x="9" y="20" width="30" height="24" rx="7" />
+                    <circle class="asset-profile-private-keyhole" cx="24" cy="30" r="2.7" />
+                    <path class="asset-profile-private-keyhole" d="M24 32v5" />
+                  </svg>
+                </span>
+              </button>` : ''}
+              <span class="asset-profile-additional-label">${esc(label)}</span>
+              <span class="asset-profile-additional-values">
+                ${values.length
+                  ? values.map(value => `<span class="asset-profile-additional-value">${esc(value)}</span>`).join('')
+                  : '<span class="asset-profile-additional-value is-missing">미등록</span>'}
+              </span>
+            </div>
+          `).join('')}
+        </section>
         ${note || tags.length ? `<div class="asset-profile-footer">
           ${note ? `<div class="asset-management-detail-description">${esc(note)}</div>` : ''}
           ${tags.length ? `<div class="asset-management-detail-tags">${tags.map(tag => `<button class="asset-management-detail-tag" type="button" data-asset-tag="${esc(tag)}">${esc(tag)}</button>`).join('')}</div>` : ''}
@@ -998,18 +1047,18 @@
     const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('ko') : null;
     const revealItems = Array.from(profile.querySelectorAll('[data-profile-reveal]'));
     revealItems.forEach(item => {
-      item.style.setProperty('--profile-reveal-delay', `${Number(item.dataset.profileSequence) * 90}ms`);
+      item.style.setProperty('--profile-reveal-delay', `${Number(item.dataset.profileSequence) * 45}ms`);
     });
-    let start = 210;
+    let start = 120;
     const fields = Array.from(profile.querySelectorAll('[data-profile-value]'), (value, valueIndex) => {
       const [full, partial] = value.children;
       const text = full.textContent;
       const letters = segmenter
         ? Array.from(segmenter.segment(text), part => part.segment)
         : Array.from(text);
-      const duration = Math.min(valueIndex === 0 ? 520 : 430, Math.max(180, letters.length * 32));
+      const duration = Math.min(valueIndex === 0 ? 360 : 300, Math.max(120, letters.length * 20));
       const field = { value, partial, letters, start, duration, count: -1 };
-      start += duration + 110;
+      start += duration + 65;
       return field;
     });
     const frame = now => {
@@ -1041,6 +1090,35 @@
     frame(performance.now());
   }
 
+  function fitAssetProfileAlias(profile) {
+    const alias = profile?.querySelector('.asset-profile-alias');
+    const button = alias?.querySelector('.asset-management-detail-name');
+    const fullText = button?.querySelector('.asset-profile-value > span:first-child');
+    if (!alias || !button || !fullText) return;
+    button.style.fontSize = '';
+    if (/\s/.test(fullText.textContent || '')) return;
+    const availableWidth = Math.max(0, alias.clientWidth - 8);
+    const maximum = Number.parseFloat(getComputedStyle(button).fontSize) || 47.2;
+    const minimum = Math.min(16, maximum);
+    let low = minimum;
+    let high = maximum;
+    let fitted = minimum;
+    while (low <= high) {
+      const next = Math.floor((low + high) * 10) / 20;
+      button.style.fontSize = `${next}px`;
+      if (
+        fullText.getBoundingClientRect().width <= availableWidth
+        && button.scrollWidth <= alias.clientWidth
+      ) {
+        fitted = next;
+        low = next + 0.2;
+      } else {
+        high = next - 0.2;
+      }
+    }
+    button.style.fontSize = `${fitted}px`;
+  }
+
   function renderAssetManagement() {
     const view = document.getElementById('asset-management-view');
     if (!view || leftPanelTab !== 'asset') return;
@@ -1061,6 +1139,11 @@
       const hasStoredImage = promptHasOrientationImage(activeImageItem, assetImageOrientation)
         && !hasFailedAssetImage(activeImageItem, assetImageOrientation);
       const imageSrc = hasStoredImage ? getPromptImageSource(activeImageItem, assetImageOrientation) : '';
+      const hasLandscapeProfileImage = promptHasOrientationImage(activePrompt, 'landscape')
+        && !hasFailedAssetImage(activePrompt, 'landscape');
+      const landscapeProfileSrc = hasLandscapeProfileImage
+        ? getPromptImageSource(activePrompt, 'landscape')
+        : '';
       const activeAnother = (activeImageItem !== activeVariant && activeAssetAnotherId)
         ? activeImageItem
         : null;
@@ -1132,7 +1215,7 @@
               </button>
             </div>
             <div class="asset-management-detail-variations">
-              ${isAssetDetailImageActive ? renderAssetProfile(activePrompt, tags) : ''}
+              ${isAssetDetailImageActive ? renderAssetProfile(activePrompt, tags, landscapeProfileSrc) : ''}
               <div class="asset-management-detail-variations-header">
                 <button class="asset-management-detail-variations-title" type="button" aria-expanded="false" aria-controls="asset-management-detail-variation-actions">
                   <span>컨셉</span>
@@ -1225,7 +1308,30 @@
         renderAssetManagement();
       });
       if (restoreDetailToggleFocus) detailToggle?.focus({ preventScroll: true });
+      fitAssetProfileAlias(view.querySelector('.asset-detail-profile'));
       animateAssetProfileTyping(view.querySelector('.asset-detail-profile'), Number(view.dataset.profileTypingStarted));
+      view.querySelector('.asset-profile-additional-lock')?.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const profile = event.currentTarget.closest('.asset-detail-profile');
+        profile?.classList.add('is-additional-unlocked');
+        event.currentTarget.setAttribute('aria-expanded', 'true');
+        event.currentTarget.setAttribute('aria-label', '비공개 정보 열람 완료');
+        window.setTimeout(() => {
+          if (profile?.isConnected) profile.classList.add('is-additional-unlocked-complete');
+        }, 900);
+      });
+      view.querySelectorAll('.asset-profile-item-lock').forEach(lock => {
+        lock.addEventListener('click', event => {
+          event.preventDefault();
+          event.stopPropagation();
+          const item = event.currentTarget.closest('.asset-profile-additional-item');
+          item?.classList.add('is-unlocked');
+          event.currentTarget.setAttribute('aria-expanded', 'true');
+          event.currentTarget.setAttribute('aria-label', '비공개 정보 열람 완료');
+          window.setTimeout(() => item?.classList.add('is-unlock-complete'), 620);
+        });
+      });
       const variationActionsToggle = view.querySelector('.asset-management-detail-variations-title');
       variationActionsToggle?.addEventListener('click', () => {
         const isExpanded = variationActionsToggle.getAttribute('aria-expanded') === 'true';
@@ -1307,6 +1413,11 @@
       if (hasStoredImage && !imageSrc) {
         loadAssetImageItem(activeImageItem, assetImageOrientation).then(() => {
           if (activeAssetPromptId === activePrompt.id) renderAssetManagement();
+        });
+      }
+      if (isAssetDetailImageActive && hasLandscapeProfileImage && !landscapeProfileSrc) {
+        loadAssetImageItem(activePrompt, 'landscape').then(() => {
+          if (activeAssetPromptId === activePrompt.id && isAssetDetailImageActive) renderAssetManagement();
         });
       }
       if (isAssetDetailImageActive && activePrompt.detailImageId && !detailImageSrc) {

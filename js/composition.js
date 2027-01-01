@@ -72,6 +72,7 @@
       content,
       tags,
       description: isCore ? description : '',
+      additionalInfo: isCore ? normalizeAdditionalInfoValues(previousPrompt?.additionalInfo) : {},
       imageId: nextImageId,
       imageData: '',
       imageName: buildPromptImageName(mainCategory, subCategory, content),

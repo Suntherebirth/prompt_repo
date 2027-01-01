@@ -213,6 +213,9 @@
 
     applyPromptDescriptionRules();
     ensureCategoryConfigConsistency();
+    prompts = prompts.map(prompt => isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)
+      ? prompt
+      : { ...prompt, additionalInfo: {} });
     ensureComposedCategoryConfigConsistency();
     normalizeComposedPromptItemOrder();
     applyCategoryPrivacyRules();
@@ -271,6 +274,8 @@
       isAssetGridMediaPlaybackEnabled,
       isAssetMediaMuted,
       assetMediaPlaybackMode,
+      additionalInfoFields: normalizeAdditionalInfoFields(additionalInfoFields),
+      additionalInfoRevealMode: additionalInfoRevealMode === 'item' ? 'item' : 'all',
     };
   }
 
@@ -316,6 +321,8 @@
     setAssetMediaPlaybackMode(storedSettings?.assetMediaPlaybackMode ?? (
       storedSettings?.isAssetMediaLoopEnabled ? 'repeat' : 'single'
     ));
+    additionalInfoFields = normalizeAdditionalInfoFields(storedSettings?.additionalInfoFields);
+    additionalInfoRevealMode = storedSettings?.additionalInfoRevealMode === 'item' ? 'item' : 'all';
     saveSettings();
   }
 

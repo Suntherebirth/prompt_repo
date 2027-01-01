@@ -95,6 +95,8 @@
   let assetGridColumns = 5;
   let assetImageOrientation = 'portrait';
   let assetWorkspaceTitle = '';
+  let additionalInfoFields = [];
+  let additionalInfoRevealMode = 'all';
   let activeAssetPromptId = null;
   let activeAssetVariantId = 'base';
   let activeAssetAnotherId = '';

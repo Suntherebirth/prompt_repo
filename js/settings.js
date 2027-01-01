@@ -80,6 +80,7 @@
       renderAssetSettingsEditSelect();
       renderAssetMediaPlaybackSettings();
       renderAssetWorkspaceTitleSetting();
+      renderAdditionalInfoRevealSetting();
     }
     drawer.classList.toggle('is-asset-settings', isAssetSettings);
     drawer.classList.toggle('open', isSettingsDrawerOpen);
@@ -99,6 +100,24 @@
   function renderAssetWorkspaceTitleSetting() {
     const input = document.getElementById('asset-workspace-title-input');
     if (input && document.activeElement !== input) input.value = assetWorkspaceTitle;
+  }
+
+  function renderAdditionalInfoRevealSetting() {
+    document.querySelectorAll('[data-additional-info-reveal-mode]').forEach(button => {
+      const isActive = button.dataset.additionalInfoRevealMode === additionalInfoRevealMode;
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+  }
+
+  function setAdditionalInfoRevealMode(mode, options = {}) {
+    additionalInfoRevealMode = mode === 'item' ? 'item' : 'all';
+    saveSettings();
+    renderAdditionalInfoRevealSetting();
+    if (leftPanelTab === 'asset' && activeAssetPromptId) renderAssetManagement();
+    if (options.notify) {
+      showToast(additionalInfoRevealMode === 'item' ? '항목별 비공개 정보 공개로 변경했습니다' : '한 번에 공개로 변경했습니다');
+    }
   }
 
   function setAssetWorkspaceTitle(value, options = {}) {

@@ -390,6 +390,7 @@
       content,
       tags: normalizePromptTags(prompt.tags),
       description: String(prompt.description ?? '').trim(),
+      additionalInfo: normalizeAdditionalInfoValues(prompt.additionalInfo),
       // 기존 image* 필드는 기본 이미지 슬롯으로 보존한다.
       imageId: (prompt.imageId ?? '').trim(),
       // 레거시 데이터 호환용. 새 저장에서는 사용하지 않는다.
@@ -433,6 +434,7 @@
       content: prompt.content,
       tags: normalizePromptTags(prompt.tags),
       description: isCore ? (prompt.description || '').trim() : '',
+      additionalInfo: normalizeAdditionalInfoValues(prompt.additionalInfo),
       imageId: prompt.imageId || '',
       imageData: !prompt.imageId && prompt.imageData ? prompt.imageData : '',
       imageName: prompt.imageName,
@@ -461,6 +463,43 @@
         : [],
     };
     return cleaned;
+  }
+
+  function normalizeAdditionalInfoValues(values) {
+    if (!values || typeof values !== 'object' || Array.isArray(values)) return {};
+    return Object.fromEntries(
+      Object.entries(values)
+        .map(([id, fieldValues]) => {
+          const normalizedId = String(id || '').trim();
+          const list = Array.isArray(fieldValues) ? fieldValues : [fieldValues];
+          return [normalizedId, uniqueInOrder(
+            list.map(value => String(value ?? '').trim()).filter(Boolean)
+          )];
+        })
+        .filter(([id, fieldValues]) => id && fieldValues.length > 0)
+    );
+  }
+
+  function normalizeAdditionalInfoFields(fields) {
+    const seenIds = new Set();
+    const seenLabels = new Set();
+    return (Array.isArray(fields) ? fields : [])
+      .map(field => {
+        const id = String(field?.id || '').trim() || uid();
+        const label = String(field?.label || '').trim();
+        return {
+          id,
+          label,
+          multiple: field?.multiple !== false,
+        };
+      })
+      .filter(field => {
+        const labelKey = field.label.toLocaleLowerCase('ko-KR');
+        if (!field.label || seenIds.has(field.id) || seenLabels.has(labelKey)) return false;
+        seenIds.add(field.id);
+        seenLabels.add(labelKey);
+        return true;
+      });
   }
 
   function syncPromptUpdateToComposedPrompts(prompt) {

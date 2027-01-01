@@ -94,6 +94,8 @@
       categoryConfig,
       composedCategoryConfig,
       promptTagLayouts,
+      additionalInfoFields: normalizeAdditionalInfoFields(additionalInfoFields),
+      additionalInfoRevealMode: additionalInfoRevealMode === 'item' ? 'item' : 'all',
       hiddenMainCategories: [...hiddenMainCategories],
       leftPanelTab,
     };
@@ -192,6 +194,8 @@
     const nextPromptTagLayouts = parsed.promptTagLayouts && typeof parsed.promptTagLayouts === 'object' && !Array.isArray(parsed.promptTagLayouts)
       ? parsed.promptTagLayouts
       : {};
+    additionalInfoFields = normalizeAdditionalInfoFields(parsed.additionalInfoFields);
+    additionalInfoRevealMode = parsed.additionalInfoRevealMode === 'item' ? 'item' : 'all';
 
     if (nextPrompts.length === 0 && nextComposed.length === 0 && nextCustomCombos.length === 0) {
       throw new Error('EMPTY_DATA');
@@ -242,6 +246,9 @@
 
     applyPromptDescriptionRules();
     ensureCategoryConfigConsistency();
+    prompts = prompts.map(prompt => isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)
+      ? prompt
+      : { ...prompt, additionalInfo: {} });
     ensureComposedCategoryConfigConsistency();
     normalizeComposedPromptItemOrder();
     applyCategoryPrivacyRules();

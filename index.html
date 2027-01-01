@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; object-src 'none'; base-uri 'self'; form-action 'none'" />
   <title>프롬프트 저장소</title>
-  <link rel="stylesheet" href="./css/styles.css?v=20270101-detail-media-transition" />
+  <link rel="stylesheet" href="./css/styles.css?v=20270102-detail-spacing-rhythm-2" />
 </head>
 <body>
 
@@ -501,6 +501,19 @@
           <input id="asset-workspace-title-input" class="asset-settings-title-input" type="text" maxlength="20" placeholder="에셋 관리" onchange="setAssetWorkspaceTitle(this.value)" />
         </label>
       </section>
+      <section class="asset-settings-group" aria-labelledby="asset-settings-private-reveal-title">
+        <h3 id="asset-settings-private-reveal-title">비공개 정보</h3>
+        <div class="asset-settings-row">
+          <div class="asset-settings-copy">
+            <strong id="asset-settings-private-reveal-label">공개 방식</strong>
+            <span>핵심 에셋의 추가정보를 한 번에 공개하거나 항목별로 열 수 있습니다.</span>
+          </div>
+          <div class="asset-settings-choices" role="group" aria-labelledby="asset-settings-private-reveal-label">
+            <button class="settings-level-btn" type="button" data-additional-info-reveal-mode="all" onclick="setAdditionalInfoRevealMode('all', { notify: true })">한 번에 공개</button>
+            <button class="settings-level-btn" type="button" data-additional-info-reveal-mode="item" onclick="setAdditionalInfoRevealMode('item', { notify: true })">항목별 공개</button>
+          </div>
+        </div>
+      </section>
       <button class="asset-settings-back" type="button" onclick="moveToPromptWorkspace()">프롬프트 저장소로 이동</button>
     </div>
   </div>
@@ -750,6 +763,11 @@
 <script src="./js/backup.js?v=20260819-debug-log-2" onerror="window.writeBackupDebugLog('backup.js 요청 실패', this.src)"></script>
 <script src="./js/dnd.js"></script>
 <script src="./js/utils.js"></script>
+<script>
+  if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+    document.write('<script src="./local-dev-data.js"><\/script>');
+  }
+</script>
 <script src="./js/main.js"></script>
 </body>
 </html>
