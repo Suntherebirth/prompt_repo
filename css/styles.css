@@ -604,8 +604,8 @@
     }
 
     body.asset-detail-image-mode .asset-management-view[data-image-orientation] .is-profile-layout .asset-management-detail-variations {
-      padding-top: 14px;
-      padding-bottom: 14px;
+      padding-top: 8px;
+      padding-bottom: 8px;
     }
 
     body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile {
@@ -616,16 +616,111 @@
         "name birth height weight"
         "footer footer footer footer"
         "slot slot slot slot";
+      row-gap: 8px;
+      padding-top: 0;
+      container-type: inline-size;
+    }
+
+    /* 상세 이미지 화면에서는 가로 사진을 최대한 키우기 위해 컨셉 바를 숨기고 아래 요소 간격을 좁힌다. */
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .is-profile-layout .asset-management-detail-variations-header {
+      display: none;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .is-profile-layout .asset-management-variation-grid {
+      margin-top: 8px;
+      padding-bottom: 2px;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-profile-field {
+      gap: 4px;
+      padding-top: 2px;
+      padding-bottom: 2px;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-profile-footer {
+      padding-top: 0;
+      margin-bottom: 0;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-profile-expansion-slot {
+      min-height: 84px;
     }
 
     body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-profile-landscape {
       width: auto;
       height: 100%;
       max-width: 100%;
-      max-height: none;
+      max-height: 75cqw;
       aspect-ratio: 4 / 3;
-      align-self: stretch;
+      align-self: center;
       justify-self: center;
+    }
+
+    /* 세로 모드: 3:4 사진을 왼쪽에 붙이고 오른쪽에 기본 정보를 세로 가운데로 모은다. 비공개 정보는 가로 모드와 같은 박스로 아래에 둔다. */
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) {
+      --portrait-info-width: 170px;
+      --portrait-slot-height: 84px;
+      --portrait-gap: 12px;
+      container-type: size;
+      grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) repeat(4, max-content) minmax(0, 1fr) max-content;
+      grid-template-areas:
+        "photo . ."
+        "photo name name"
+        "photo birth birth"
+        "photo height weight"
+        "photo footer footer"
+        "photo . ."
+        "slot slot slot";
+      column-gap: 20px;
+      row-gap: 0;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-profile-landscape.is-portrait {
+      width: auto;
+      height: min(100cqh - var(--portrait-slot-height) - var(--portrait-gap), (100cqw - var(--portrait-info-width) - 20px) * 4 / 3);
+      max-width: none;
+      max-height: none;
+      aspect-ratio: 3 / 4;
+      align-self: start;
+      justify-self: start;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-field {
+      width: 100%;
+      gap: 6px;
+      padding: 10px 0 12px;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-label {
+      width: 100%;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-field--name .asset-profile-field-value {
+      font-size: 1.55rem;
+      letter-spacing: .01em;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-field--birth .asset-profile-field-value {
+      font-size: 1.02rem;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-field--height .asset-profile-field-value,
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-field--weight .asset-profile-field-value {
+      font-size: 1.2rem;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-footer {
+      align-self: start;
+      padding-top: 6px;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-footer .asset-management-detail-tags {
+      display: none;
+    }
+
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-expansion-slot {
+      margin-top: var(--portrait-gap);
     }
 
     body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-management-detail-main {
@@ -672,8 +767,6 @@
     .asset-management-grid {
       display: grid;
       align-content: center;
-      justify-items: center;
-      gap: 6px;
       grid-template-columns: repeat(var(--asset-grid-columns, 5), minmax(0, 1fr));
       align-items: start;
       justify-content: center;

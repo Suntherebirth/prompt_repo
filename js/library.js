@@ -956,7 +956,7 @@
     imageCard.addEventListener('gestureend', event => event.preventDefault());
   }
 
-  function renderAssetProfile(prompt, tags, landscapeSrc = '') {
+  function renderAssetProfile(prompt, tags, landscapeSrc = '', photoOrientation = 'landscape') {
     const description = String(prompt.description || '');
     const [name = '', birthDate = '', height = '', weight = '', ...notes] = description
       .split(description.includes('|') ? '|' : '_')
@@ -969,7 +969,7 @@
     ];
     const typedValue = value => `<span class="asset-profile-value" data-profile-value><span>${esc(value)}</span><span aria-hidden="true"></span></span>`;
     const note = notes.filter(Boolean).join(' | ');
-    const hasLandscapeImage = promptHasOrientationImage(prompt, 'landscape');
+    const hasLandscapeImage = promptHasOrientationImage(prompt, photoOrientation);
     const normalizedAdditionalInfo = normalizeAdditionalInfoValues(prompt.additionalInfo);
     const hasAnyAdditionalInfo = normalizeAdditionalInfoFields(additionalInfoFields)
       .some(field => (normalizedAdditionalInfo[field.id] || []).length > 0);
@@ -984,9 +984,9 @@
     const shouldRenderAdditionalInfo = hasAnyAdditionalInfo || (showMissingAssetVersions && additionalInfo.length > 0);
     return `
       <section class="asset-detail-profile" aria-label="에셋 인물 정보" style="--profile-private-delay:${Math.max(0, tags.length - 1) * 60 + 420}ms">
-        <button class="asset-profile-landscape${hasLandscapeImage ? '' : ' is-empty'}" type="button" data-profile-exit aria-label="에셋 상세 화면으로 돌아가기" data-profile-reveal data-profile-sequence="0">
+        <button class="asset-profile-landscape${assetImageOrientation === 'portrait' ? ' is-portrait' : ''}${hasLandscapeImage ? '' : ' is-empty'}" type="button" data-profile-exit aria-label="에셋 상세 화면으로 돌아가기" data-profile-reveal data-profile-sequence="0">
           ${landscapeSrc
-            ? `<img src="${esc(landscapeSrc)}" alt="${esc(prompt.content || '에셋 가로 프로필 사진')}" style="${getPromptImageCropStyle(prompt, 'landscape')}" />`
+            ? `<img src="${esc(landscapeSrc)}" alt="${esc(prompt.content || '에셋 프로필 사진')}" style="${getPromptImageCropStyle(prompt, photoOrientation)}" />`
             : `<span>${hasLandscapeImage ? '이미지 로딩 중' : '?'}</span>`}
         </button>
         ${fields.map(([key, label, value], index) => `
@@ -1114,10 +1114,13 @@
       const hasStoredImage = promptHasOrientationImage(activeImageItem, assetImageOrientation)
         && !hasFailedAssetImage(activeImageItem, assetImageOrientation);
       const imageSrc = hasStoredImage ? getPromptImageSource(activeImageItem, assetImageOrientation) : '';
-      const hasLandscapeProfileImage = promptHasOrientationImage(activePrompt, 'landscape')
-        && !hasFailedAssetImage(activePrompt, 'landscape');
+      const canShowProfileOrientation = orientation => promptHasOrientationImage(activePrompt, orientation)
+        && !hasFailedAssetImage(activePrompt, orientation);
+      const profileOrientation = [assetImageOrientation, assetImageOrientation === 'landscape' ? 'portrait' : 'landscape']
+        .find(canShowProfileOrientation) || '';
+      const hasLandscapeProfileImage = !!profileOrientation;
       const landscapeProfileSrc = hasLandscapeProfileImage
-        ? getPromptImageSource(activePrompt, 'landscape')
+        ? getPromptImageSource(activePrompt, profileOrientation)
         : '';
       const activeAnother = (activeImageItem !== activeVariant && activeAssetAnotherId)
         ? activeImageItem
@@ -1190,7 +1193,7 @@
               </button>
             </div>
             <div class="asset-management-detail-variations">
-              ${isAssetDetailImageActive ? renderAssetProfile(activePrompt, tags, landscapeProfileSrc) : ''}
+              ${isAssetDetailImageActive ? renderAssetProfile(activePrompt, tags, landscapeProfileSrc, profileOrientation || assetImageOrientation) : ''}
               <div class="asset-management-detail-variations-header">
                 <button class="asset-management-detail-variations-title" type="button" aria-expanded="false" aria-controls="asset-management-detail-variation-actions">
                   <span>컨셉</span>
@@ -1366,7 +1369,7 @@
         : findAssetVariantForPrompt(activePrompt, variation?.id)) || variation?.source || null;
       const getProfileAnotherItems = owner => (Array.isArray(owner?.another) ? owner.another : [])
         .filter(item => promptHasOrientationImage(item, 'landscape')
-          || promptHasOrientationImage(item, assetImageOrientation)
+          || promptHasOrientationImage(item, 'portrait')
           || (Array.isArray(item.media) && item.media.length > 0));
       const showAssetProfileConcept = (variation, options = {}) => {
         const photo = view.querySelector('.asset-profile-landscape');
@@ -1385,13 +1388,14 @@
         const canShow = orientation => !!source
           && promptHasOrientationImage(source, orientation)
           && !hasFailedAssetImage(source, orientation);
-        const orientation = canShow('landscape') ? 'landscape' : (canShow(assetImageOrientation) ? assetImageOrientation : '');
+        const fallbackOrientation = assetImageOrientation === 'landscape' ? 'portrait' : 'landscape';
+        const orientation = [assetImageOrientation, fallbackOrientation].find(canShow) || '';
         const previousLayer = options.transition ? captureAssetImageLayer(photo) : null;
         const renderStatic = () => {
           const src = orientation ? getPromptImageSource(source, orientation) : '';
           photo.classList.toggle('is-empty', !src);
           photo.innerHTML = src
-            ? `<img src="${esc(src)}" alt="${esc(variation.label || activePrompt.content || '컨셉 사진')}" ${orientation === 'landscape' ? `style="${getPromptImageCropStyle(source, 'landscape')}"` : ''} />`
+            ? `<img src="${esc(src)}" alt="${esc(variation.label || activePrompt.content || '컨셉 사진')}" ${orientation ? `style="${getPromptImageCropStyle(source, orientation)}"` : ''} />`
             : `<span>${orientation ? '이미지 로딩 중' : '?'}</span>`;
           return !!src;
         };
@@ -1514,7 +1518,7 @@
         });
       }
       if (isAssetDetailImageActive && hasLandscapeProfileImage && !landscapeProfileSrc) {
-        loadAssetImageItem(activePrompt, 'landscape').then(() => {
+        loadAssetImageItem(activePrompt, profileOrientation).then(() => {
           if (activeAssetPromptId === activePrompt.id && isAssetDetailImageActive) renderAssetManagement();
         });
       }
