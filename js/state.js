@@ -103,6 +103,8 @@
   let activeAssetVariantId = 'base';
   let activeAssetAnotherId = '';
   let isAssetDetailImageActive = false;
+  let assetProfileShowcaseVariantId = '';
+  let assetProfileShowcaseAnotherId = '';
   let editingAssetAnotherPromptId = null;
   let editingAssetAnotherVariantId = null;
   let editingAssetAnotherId = null;
