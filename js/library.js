@@ -1035,6 +1035,7 @@
         requestAnimationFrame(frame);
       } else {
         profile.classList.remove('is-revealing');
+        profile.classList.add('is-tag-sequence-ready');
       }
     };
     frame(performance.now());
@@ -1205,6 +1206,16 @@
         void view.offsetWidth;
         view.classList.add('asset-detail-entering');
       }
+      view.querySelector('.asset-management-detail-layout')?.addEventListener('click', event => {
+        if (isAssetDetailImageActive || event.target.closest?.('.asset-management-detail-tags')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        stopAssetDetailMediaPlayback();
+        isAssetDetailImageActive = true;
+        view.dataset.profileTypingStarted = String(performance.now());
+        renderAssetManagement();
+      }, { capture: true });
       view.querySelector('.asset-management-detail-back')?.addEventListener('click', closeAssetPromptDetail);
       const detailToggle = view.querySelector('[data-detail-image-toggle]');
       detailToggle?.addEventListener('click', () => {
