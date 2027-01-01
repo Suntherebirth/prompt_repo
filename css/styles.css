@@ -2042,14 +2042,15 @@
       height: auto;
       max-width: 100%;
       max-height: none;
-      aspect-ratio: 16 / 9;
+      aspect-ratio: 9 / 16;
     }
 
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-layout:has(.asset-management-detail-image.is-detail-image) {
-      grid-template-columns: minmax(0, 1.7778fr) minmax(280px, 1fr);
+      grid-template-columns: calc((100dvh - 238px) * 0.5625) minmax(0, 1fr);
     }
 
     .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-layout:has(.asset-management-detail-image.is-detail-image) {
+      grid-template-columns: calc((100dvh - 114px) * 0.5625) minmax(0, 1fr);
       align-items: start;
     }
 
@@ -2059,7 +2060,7 @@
 
     .asset-management-detail-image.is-detail-image > img,
     .asset-management-detail-image.is-detail-image > .empty-state {
-      aspect-ratio: 16 / 9;
+      aspect-ratio: 9 / 16;
       object-fit: contain;
     }
 
@@ -2068,6 +2069,7 @@
       font-size: clamp(2.8rem, 8vw, 6rem);
       font-weight: 900;
       line-height: 1;
+      cursor: copy;
     }
 
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-info {
@@ -8399,7 +8401,7 @@
 
     .asset-manager-detail-image-setting {
       display: grid;
-      grid-template-columns: minmax(180px, 320px) minmax(0, 1fr) auto;
+      grid-template-columns: minmax(140px, 180px) minmax(0, 1fr) auto;
       align-items: center;
       gap: 14px;
       padding-top: 16px;
@@ -8413,7 +8415,7 @@
     .asset-manager-detail-image-slot {
       display: flex;
       width: 100%;
-      aspect-ratio: 16 / 9;
+      aspect-ratio: 9 / 16;
       align-items: center;
       justify-content: center;
       padding: 0;

@@ -4,6 +4,21 @@
     return 'scale';
   }
 
+  function randomizePromptCardOrder() {
+    const ids = prompts.map(prompt => String(prompt.id));
+    for (let index = ids.length - 1; index > 0; index -= 1) {
+      const nextIndex = Math.floor(Math.random() * (index + 1));
+      [ids[index], ids[nextIndex]] = [ids[nextIndex], ids[index]];
+    }
+    randomPromptSortIds = ids;
+    activePromptTagSort = 'random';
+    shouldAnimatePromptTagSort = true;
+    renderAssetManagement();
+    renderPromptDescriptionPreview();
+    renderLibraryHeader();
+    showToast('카드를 랜덤으로 배열했습니다');
+  }
+
   function getPreviewTransitionModeLabel(mode) {
     if (mode === 'fade') return '페이드 인/아웃';
     if (mode === 'cut') return '컷 전환';
@@ -296,6 +311,23 @@
     const stage1Hotspot = document.getElementById('workspace-sort-toggle');
     const settingsTitle = document.getElementById('settings-drawer-title');
     const settingsTrigger = document.getElementById('settings-trigger-btn');
+    let sortSwipe = null;
+    stage1Hotspot?.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      sortSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    });
+    stage1Hotspot?.addEventListener('pointerup', event => {
+      if (!sortSwipe || sortSwipe.id !== event.pointerId) return;
+      const deltaX = event.clientX - sortSwipe.x;
+      const deltaY = event.clientY - sortSwipe.y;
+      sortSwipe = null;
+      if (deltaY < 48 || Math.abs(deltaY) <= Math.abs(deltaX) * 1.25) return;
+      stage1Hotspot.dataset.suppressClickUntil = String(Date.now() + 500);
+      randomizePromptCardOrder();
+    });
+    stage1Hotspot?.addEventListener('pointercancel', () => {
+      sortSwipe = null;
+    });
 
     const bindLongPress = (element, canActivate, onActivate) => {
       if (!element) return;
@@ -565,9 +597,7 @@
   function toggleAssetSortOrder() {
     activePromptTagSort = activePromptTagSort === 'birth'
       ? 'name'
-      : activePromptTagSort === 'name'
-        ? 'height'
-        : 'birth';
+      : 'birth';
     shouldAnimatePromptTagSort = true;
     renderAssetManagement();
     renderLibraryHeader();

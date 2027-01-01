@@ -64,6 +64,7 @@
   let promptTagDragIndex = null;
   let isPromptTagEditMode = false;
   let activePromptTagSort = 'birth';
+  let randomPromptSortIds = [];
   let shouldAnimatePromptTagSort = false;
   let shouldAnimatePromptTagGridEntry = false;
   let activeComposedPreviewId = null;

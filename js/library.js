@@ -434,10 +434,10 @@
       workspaceSortToggle.hidden = !isAssetTab;
       workspaceSortToggle.textContent = activePromptTagSort === 'birth'
         ? '출생순'
-        : activePromptTagSort === 'name'
-          ? '이름순'
-          : '신장순';
-      const nextSort = activePromptTagSort === 'birth' ? '이름순' : activePromptTagSort === 'name' ? '신장순' : '출생순';
+        : activePromptTagSort === 'random'
+          ? '랜덤순'
+          : '이름순';
+      const nextSort = activePromptTagSort === 'birth' ? '이름순' : '출생순';
       workspaceSortToggle.title = `다음 정렬: ${nextSort}`;
       workspaceSortToggle.classList.toggle('is-changing', shouldAnimatePromptTagSort);
     }
@@ -1144,7 +1144,10 @@
       });
       view.querySelector('.asset-management-detail-image')?.addEventListener('click', event => {
         if (isAssetDetailGestureTap(event.currentTarget)) return;
-        if (isAssetDetailImageActive) return;
+        if (isAssetDetailImageActive) {
+          if (!hasDetailImage) chooseAssetDetailImage(activePrompt.id);
+          return;
+        }
         playRandomAssetPromptMedia(activePrompt, event.currentTarget);
       });
       if (isAssetGridMediaPlaybackEnabled && hasPlayableMedia && !isAssetDetailImageActive) {
@@ -2417,7 +2420,7 @@
           </button>
           <div class="asset-manager-detail-image-copy">
             <strong>상세 이미지</strong>
-            <span>16:9</span>
+            <span>9:16</span>
           </div>
           <div class="asset-manager-detail-image-actions">
             ${renderAssetManagerButton({ action: 'set-detail-image', promptId: prompt.id, icon: 'image', label: hasDetailImage ? '변경' : '등록' })}

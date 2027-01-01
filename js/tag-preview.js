@@ -140,6 +140,14 @@
   }
 
   function sortPromptsForTagGrid(promptItems) {
+    if (activePromptTagSort === 'random') {
+      const rank = new Map(randomPromptSortIds.map((id, index) => [String(id), index]));
+      return [...promptItems].sort((a, b) => {
+        const rankA = rank.get(String(a.id)) ?? Number.MAX_SAFE_INTEGER;
+        const rankB = rank.get(String(b.id)) ?? Number.MAX_SAFE_INTEGER;
+        return rankA - rankB;
+      });
+    }
     const getDescriptionParts = prompt => String(prompt.description || '')
       .split('|')
       .map(part => part.trim())
@@ -149,12 +157,6 @@
       const parsed = parseBirthDatePart(birthText);
       return parsed ? Date.UTC(parsed.year, parsed.month - 1, parsed.day) : null;
     };
-    const getHeightValue = prompt => {
-      const heightText = getDescriptionParts(prompt)[2] || '';
-      const match = heightText.match(/(\d+(?:\.\d+)?)\s*cm/i);
-      return match ? Number(match[1]) : null;
-    };
-
     return [...promptItems].sort((a, b) => {
       if (activePromptTagSort === 'birth') {
         const birthA = getBirthDateValue(a);
@@ -163,14 +165,6 @@
         if (birthA !== null && birthB === null) return -1;
         if (birthA === null && birthB !== null) return 1;
       }
-      if (activePromptTagSort === 'height') {
-        const heightA = getHeightValue(a);
-        const heightB = getHeightValue(b);
-        if (heightA !== null && heightB !== null && heightA !== heightB) return heightB - heightA;
-        if (heightA !== null && heightB === null) return -1;
-        if (heightA === null && heightB !== null) return 1;
-      }
-
       const descriptionA = getDescriptionParts(a)[0] || '';
       const descriptionB = getDescriptionParts(b)[0] || '';
       const firstCharacterOrder = (descriptionA[0] || '힣').localeCompare(descriptionB[0] || '힣', 'ko');
@@ -233,8 +227,8 @@
       ? `<span class="preview-tag-category-emoji" aria-hidden="true">${esc(mainCategoryEmoji)}</span>`
       : '';
     const categoryChipLabel = esc(activeSubCategoryPrompt || activeCategoryPrompt || '카테고리');
-    const sortLabel = activePromptTagSort === 'birth' ? '출생순' : activePromptTagSort === 'height' ? '신장순' : '이름순';
-    const nextSortLabel = activePromptTagSort === 'birth' ? '이름순' : activePromptTagSort === 'name' ? '신장순' : '출생순';
+    const sortLabel = activePromptTagSort === 'birth' ? '출생순' : activePromptTagSort === 'random' ? '랜덤순' : '이름순';
+    const nextSortLabel = activePromptTagSort === 'birth' ? '이름순' : '출생순';
     const sortToggleMarkup = usesTagGridCards
       ? `<button class="preview-tag-grid-sort-toggle${shouldAnimatePromptTagSort ? ' is-changing' : ''}" type="button" data-tag-sort="${activePromptTagSort}" aria-label="현재 ${sortLabel}. ${nextSortLabel}(으)로 정렬">${sortLabel}</button>`
       : '';
@@ -735,8 +729,8 @@
     preview.classList.add('has-image');
     preview.classList.remove('image-clear-feedback', 'image-switch-feedback');
     preview.title = `태그 이미지: ${tag}`;
-    const sortLabel = activePromptTagSort === 'birth' ? '출생순' : activePromptTagSort === 'height' ? '신장순' : '이름순';
-    const nextSortLabel = activePromptTagSort === 'birth' ? '이름순' : activePromptTagSort === 'name' ? '신장순' : '출생순';
+    const sortLabel = activePromptTagSort === 'birth' ? '출생순' : activePromptTagSort === 'random' ? '랜덤순' : '이름순';
+    const nextSortLabel = activePromptTagSort === 'birth' ? '이름순' : '출생순';
     const randomToggleLabel = '무작위로 선택';
     const randomToggle = `<button class="preview-tag-grid-random-toggle" type="button" data-random-tag="${esc(tag)}" aria-label="${esc(tag)} 안에서 무작위로 선택">${randomToggleLabel}</button>`;
     if (cards) {

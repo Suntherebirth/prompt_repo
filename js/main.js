@@ -227,9 +227,7 @@
       e.stopPropagation();
       activePromptTagSort = activePromptTagSort === 'birth'
         ? 'name'
-        : activePromptTagSort === 'name'
-          ? 'height'
-          : 'birth';
+        : 'birth';
       shouldAnimatePromptTagSort = true;
       renderPromptDescriptionPreview();
       if (leftPanelTab === 'asset') renderAssetManagement();
