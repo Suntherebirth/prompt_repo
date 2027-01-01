@@ -1013,25 +1013,24 @@
           </button>` : ''}
           ${additionalInfo.map(({ id, label, values, index }) => `
             <div class="asset-profile-additional-item" data-additional-info-id="${esc(id)}" style="--additional-info-index:${index}">
-              ${additionalInfoRevealMode === 'item' ? `<button class="asset-profile-item-lock" type="button" aria-label="${esc(label)} 비공개 정보 열람" aria-expanded="false">
-                <span class="asset-profile-private-lock is-item-lock" aria-hidden="true">
-                  <svg viewBox="0 0 48 48">
-                    <path class="asset-profile-private-shackle" d="M15 22v-7a9 9 0 0 1 18 0v7" />
-                    <rect class="asset-profile-private-body" x="9" y="20" width="30" height="24" rx="7" />
-                    <circle class="asset-profile-private-keyhole" cx="24" cy="30" r="2.7" />
-                    <path class="asset-profile-private-keyhole" d="M24 32v5" />
-                  </svg>
-                </span>
-                <span class="asset-profile-item-lock-copy" aria-hidden="true">
-                  <strong>비공개</strong>
-                  <span>터치하여 열람</span>
-                </span>
-              </button>` : ''}
               <span class="asset-profile-additional-label">${esc(label)}</span>
-              <span class="asset-profile-additional-values">
-                ${values.length
-                  ? values.map(value => `<span class="asset-profile-additional-value">${esc(value)}</span>`).join('')
-                  : '<span class="asset-profile-additional-value is-missing">미등록</span>'}
+              <span class="asset-profile-additional-body">
+                <span class="asset-profile-additional-values">
+                  ${values.length
+                    ? values.map(value => `<span class="asset-profile-additional-value">${esc(value)}</span>`).join('')
+                    : '<span class="asset-profile-additional-value is-missing">미등록</span>'}
+                </span>
+                ${additionalInfoRevealMode === 'item' ? `<button class="asset-profile-item-lock" type="button" aria-label="${esc(label)} 비공개 정보 열람" aria-expanded="false">
+                  <span class="asset-profile-private-lock is-item-lock" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                      <path class="asset-profile-private-shackle" d="M15 22v-7a9 9 0 0 1 18 0v7" />
+                      <rect class="asset-profile-private-body" x="9" y="20" width="30" height="24" rx="7" />
+                      <circle class="asset-profile-private-keyhole" cx="24" cy="30" r="2.7" />
+                      <path class="asset-profile-private-keyhole" d="M24 32v5" />
+                    </svg>
+                  </span>
+                  <span class="asset-profile-item-lock-copy" aria-hidden="true">터치하여 열람</span>
+                </button>` : ''}
               </span>
             </div>
           `).join('')}
@@ -1305,6 +1304,13 @@
           if (profile?.isConnected) profile.classList.add('is-additional-unlocked-complete');
         }, 900);
       });
+      // 제목을 눌러도 해당 항목이 열리도록 항목 전체를 자물쇠 버튼으로 연결한다.
+      view.querySelectorAll('.asset-profile-expansion-slot.is-item-reveal .asset-profile-additional-item').forEach(item => {
+        item.addEventListener('click', event => {
+          if (item.classList.contains('is-unlocked') || event.target.closest('.asset-profile-item-lock')) return;
+          item.querySelector('.asset-profile-item-lock')?.click();
+        });
+      });
       view.querySelectorAll('.asset-profile-item-lock').forEach(lock => {
         lock.addEventListener('click', event => {
           event.preventDefault();
@@ -1447,6 +1453,12 @@
         const nextId = sequence[(sequence.indexOf(assetProfileShowcaseAnotherId) + 1) % sequence.length];
         showAssetProfileConcept(variation, { anotherId: nextId, transition: 'another' });
       };
+      const showAdjacentAssetProfileConcept = step => {
+        if (variations.length < 2) return;
+        const currentIndex = Math.max(0, variations.findIndex(item => item.id === (assetProfileShowcaseVariantId || 'base')));
+        const next = variations[(currentIndex + step + variations.length) % variations.length];
+        showAssetProfileConcept(next, { transition: 'concept' });
+      };
       if (!isAssetDetailImageActive) {
         assetProfileShowcaseVariantId = '';
         assetProfileShowcaseAnotherId = '';
@@ -1472,10 +1484,13 @@
           const dx = event.clientX - swipeStart.x;
           const dy = event.clientY - swipeStart.y;
           swipeStart = null;
-          if (dy < 40 || Math.abs(dy) < Math.abs(dx) * 1.2) return;
+          const isHorizontal = Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.2;
+          const isDown = dy >= 40 && dy > Math.abs(dx) * 1.2;
+          if (!isHorizontal && !isDown) return;
           // 스와이프 뒤에 따라오는 click이 상세 화면 탈출로 처리되지 않도록 막는다.
           profilePhoto.dataset.swipeUntil = String(performance.now() + 400);
-          showNextAssetProfileAnother();
+          if (isHorizontal) showAdjacentAssetProfileConcept(dx < 0 ? -1 : 1);
+          else showNextAssetProfileAnother();
         });
       }
       view.querySelectorAll('.asset-management-variation-card').forEach(card => {

@@ -692,6 +692,12 @@
       justify-self: start;
     }
 
+    /* iPad Safari는 max-content 열 폭에 img 원본 폭을 반영해 정보 열을 0으로 만든다. 이미지를 흐름에서 빼 열 폭이 비율로만 정해지게 한다. */
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-profile-landscape.is-portrait > img {
+      position: absolute;
+      inset: 0;
+    }
+
     body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-field {
       width: 100%;
       gap: 7px;
@@ -2946,6 +2952,40 @@
       display: none;
     }
 
+    /* 상세 이미지 화면: 비공개 항목은 내용 길이만큼만 폭을 쓰고, 긴 값은 최대 폭에서 줄바꿈한다. */
+    body.asset-detail-image-mode .asset-profile-expansion-slot {
+      display: flex;
+      align-items: stretch;
+    }
+
+    body.asset-detail-image-mode .asset-profile-additional-item {
+      flex: 0 0 auto;
+      max-width: 240px;
+      gap: 5px;
+      padding: 7px 16px 8px;
+    }
+
+    body.asset-detail-image-mode .asset-profile-additional-item:last-child {
+      border-right: 1px solid rgba(143, 220, 206, .12);
+    }
+
+    body.asset-detail-image-mode .asset-profile-additional-label {
+      font-size: .66rem;
+    }
+
+    body.asset-detail-image-mode .asset-profile-additional-values {
+      min-height: 22px;
+      font-size: .98rem;
+    }
+
+    body.asset-detail-image-mode .asset-profile-additional-value + .asset-profile-additional-value::before {
+      margin: 0 6px;
+    }
+
+    body.asset-detail-image-mode .asset-profile-additional-value.is-missing {
+      font-size: .72rem;
+    }
+
     .asset-profile-additional-item {
       box-sizing: border-box;
       display: flex;
@@ -2974,22 +3014,36 @@
       transform: none;
     }
 
+    /* 항목별 공개: 제목은 항상 보이고 값 영역만 자물쇠로 가린다. */
+    .asset-profile-additional-body {
+      position: relative;
+      display: block;
+      align-self: stretch;
+    }
+
+    .asset-profile-expansion-slot.is-item-reveal .asset-profile-additional-body {
+      min-width: 104px;
+    }
+
+    .asset-profile-expansion-slot.is-item-reveal .asset-profile-additional-item:not(.is-unlocked) {
+      cursor: pointer;
+    }
+
     .asset-profile-item-lock {
       position: absolute;
-      inset: 0;
+      inset: -2px -4px;
       z-index: 3;
-      display: grid;
-      align-content: center;
-      justify-items: center;
-      gap: 5px;
-      width: 100%;
-      height: 100%;
-      padding: 0;
-      place-items: center;
-      border: 0;
-      border-radius: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      width: auto;
+      height: auto;
+      padding: 0 8px;
+      border: 1px solid rgba(143, 220, 206, .16);
+      border-radius: 8px;
       background:
-        radial-gradient(circle at center, rgba(110, 213, 195, .11), transparent 48%),
+        radial-gradient(circle at 18px center, rgba(110, 213, 195, .14), transparent 60%),
         rgba(7, 11, 17, .97);
       color: #9EE5D9;
       cursor: pointer;
@@ -2998,42 +3052,33 @@
     }
 
     .asset-profile-private-lock.is-item-lock {
-      width: 38px;
-      height: 38px;
+      flex: 0 0 auto;
+      width: 20px;
+      height: 20px;
       animation: asset-item-lock-fill .28s cubic-bezier(.16, 1, .3, 1) both;
     }
 
+    .asset-profile-private-lock.is-item-lock svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .asset-profile-private-lock.is-item-lock::before {
+      display: none;
+    }
+
     .asset-profile-item-lock-copy {
-      display: grid;
-      justify-items: center;
-      gap: 2px;
+      color: #8FA9A6;
+      font-size: .62rem;
+      letter-spacing: .03em;
+      white-space: nowrap;
       pointer-events: none;
     }
 
-    .asset-profile-item-lock-copy strong {
-      color: #C9F8F0;
-      font-size: .68rem;
-      font-weight: 800;
-      letter-spacing: .12em;
-    }
-
-    .asset-profile-item-lock-copy span {
-      color: #738A88;
-      font-size: .56rem;
-      letter-spacing: .03em;
-    }
-
-    .asset-profile-expansion-slot.is-item-reveal .asset-profile-additional-label,
     .asset-profile-expansion-slot.is-item-reveal .asset-profile-additional-values {
       visibility: hidden;
       opacity: 0;
       filter: blur(7px);
-    }
-
-    .asset-profile-expansion-slot.is-item-reveal .asset-profile-additional-item.is-unlocked .asset-profile-additional-label {
-      visibility: visible;
-      animation: asset-item-label-reveal .18s cubic-bezier(.16, 1, .3, 1) both;
-      animation-delay: 150ms;
     }
 
     .asset-profile-expansion-slot.is-item-reveal .asset-profile-additional-item.is-unlocked .asset-profile-additional-values {
@@ -3085,11 +3130,6 @@
       35% { transform: scale(.84); }
       72% { transform: scale(1.05); filter: drop-shadow(0 0 16px rgba(110, 213, 195, .3)); }
       100% { transform: scale(1); }
-    }
-
-    @keyframes asset-item-label-reveal {
-      from { opacity: 0; transform: translateY(4px); filter: blur(3px); }
-      to { opacity: 1; transform: translateY(0); filter: blur(0); }
     }
 
     @keyframes asset-item-handwriting {
