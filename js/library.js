@@ -1206,12 +1206,8 @@
         void view.offsetWidth;
         view.classList.add('asset-detail-entering');
       }
-      view.querySelector('.asset-management-detail-layout')?.addEventListener('click', event => {
-        if (
-          isAssetDetailImageActive
-          || event.target.closest?.('.asset-management-detail-tags')
-          || event.target.closest?.('.asset-management-variation-card')
-        ) return;
+      view.querySelector('.asset-management-detail-info')?.addEventListener('click', event => {
+        if (isAssetDetailImageActive || event.target.closest?.('.asset-management-detail-tags')) return;
         event.preventDefault();
         event.stopPropagation();
         event.stopImmediatePropagation();

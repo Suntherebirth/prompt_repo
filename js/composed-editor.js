@@ -513,6 +513,12 @@
   function toggleWorkspaceTab() {
     if (leftPanelTab === 'asset') {
       stopAssetGridMediaPlayback();
+      stopAssetDetailMediaPlayback();
+      resetAssetAnotherState();
+      activeAssetTagFilter = '';
+      activeAssetPromptId = null;
+      isAssetTagBrowserOpen = false;
+      isAssetDetailImageActive = false;
     }
     if (leftPanelTab === 'prompt') {
       setLeftPanelTab('combo');
@@ -522,7 +528,9 @@
       setLeftPanelTab('asset');
       return;
     }
-    closeAssetPromptDetail();
+    if (leftPanelTab === 'asset') {
+      closeAssetPromptDetail();
+    }
     closeSettingsDrawer();
   }
 

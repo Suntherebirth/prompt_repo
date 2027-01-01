@@ -1071,6 +1071,23 @@
       animation: assetDetailSideEnter .38s .04s cubic-bezier(.16, 1, .3, 1) both;
     }
 
+    .asset-management-view.asset-detail-entering .asset-management-detail-image > img,
+    .asset-management-view.asset-detail-entering .asset-management-detail-image > .empty-state {
+      animation: assetDetailMediaEnter .46s cubic-bezier(.16, 1, .3, 1) both;
+      transform-origin: center;
+    }
+
+    .asset-management-view.asset-detail-entering .asset-management-detail-icon {
+      animation: assetDetailIconEnter .42s .08s cubic-bezier(.16, 1, .3, 1) both;
+      transform-origin: center;
+    }
+
+    .asset-management-view.asset-detail-entering .is-profile-layout .asset-management-detail-image > img,
+    .asset-management-view.asset-detail-entering .is-profile-layout .asset-management-detail-image > .empty-state {
+      animation-name: assetProfileMediaEnter;
+      animation-duration: .52s;
+    }
+
     .asset-management-view.asset-detail-shared-transition .asset-management-detail-main {
       animation: assetDetailMainShared .56s cubic-bezier(.22, 1, .36, 1) both;
       transform-origin: var(--asset-transition-origin, 50% 50%);
@@ -1103,6 +1120,22 @@
       to { opacity: 1; transform: translateX(0); }
     }
 
+    @keyframes assetDetailMediaEnter {
+      from { opacity: 0; clip-path: inset(3%); filter: blur(4px); }
+      to { opacity: 1; clip-path: inset(0); filter: blur(0); }
+    }
+
+    @keyframes assetProfileMediaEnter {
+      from { opacity: 0; clip-path: inset(5% 0 0); filter: blur(5px); }
+      to { opacity: 1; clip-path: inset(0); filter: blur(0); }
+    }
+
+    @keyframes assetDetailIconEnter {
+      from { opacity: 0; transform: translateY(6px) scale(.86); }
+      72% { opacity: 1; transform: translateY(-1px) scale(1.025); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
     @keyframes assetDetailMainShared {
       from {
         opacity: .72;
@@ -1130,6 +1163,9 @@
       .asset-management-view.asset-detail-entering .asset-management-detail-layout,
       .asset-management-view.asset-detail-entering .asset-management-detail-main,
       .asset-management-view.asset-detail-entering .asset-management-detail-variations,
+      .asset-management-view.asset-detail-entering .asset-management-detail-image > img,
+      .asset-management-view.asset-detail-entering .asset-management-detail-image > .empty-state,
+      .asset-management-view.asset-detail-entering .asset-management-detail-icon,
       .asset-management-view.asset-detail-shared-transition .asset-management-detail-main,
       .asset-management-view.asset-detail-shared-transition .asset-management-detail-info,
       .asset-management-view.asset-detail-shared-transition .asset-management-detail-variations,
