@@ -621,6 +621,11 @@
       container-type: inline-size;
     }
 
+    /* 이름은 짧아 여유가 있고 생년월일은 길어 줄바꿈되기 쉬우므로 이름 폭 일부를 생년월일로 넘긴다. */
+    body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:not(:has(> .asset-profile-landscape.is-portrait)) {
+      grid-template-columns: minmax(104px, .82fr) minmax(210px, 1.68fr) minmax(90px, .78fr) minmax(90px, .78fr);
+    }
+
     /* 상세 이미지 화면에서는 가로 사진을 최대한 키우기 위해 컨셉 바를 숨기고 아래 요소 간격을 좁힌다. */
     body.asset-detail-image-mode .asset-management-view[data-image-orientation] .is-profile-layout .asset-management-detail-variations-header {
       display: none;
@@ -660,7 +665,8 @@
     body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) {
       --portrait-info-width: 170px;
       --portrait-slot-height: 84px;
-      --portrait-gap: 12px;
+      --portrait-gap: 16px;
+      --portrait-column-gap: 24px;
       container-type: size;
       grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr) repeat(4, max-content) minmax(0, 1fr) max-content;
@@ -672,13 +678,13 @@
         "photo footer footer"
         "photo . ."
         "slot slot slot";
-      column-gap: 20px;
+      column-gap: var(--portrait-column-gap);
       row-gap: 0;
     }
 
     body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-profile-landscape.is-portrait {
       width: auto;
-      height: min(100cqh - var(--portrait-slot-height) - var(--portrait-gap), (100cqw - var(--portrait-info-width) - 20px) * 4 / 3);
+      height: min(100cqh - var(--portrait-slot-height) - var(--portrait-gap), (100cqw - var(--portrait-info-width) - var(--portrait-column-gap)) * 4 / 3);
       max-width: none;
       max-height: none;
       aspect-ratio: 3 / 4;
@@ -688,8 +694,8 @@
 
     body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-field {
       width: 100%;
-      gap: 6px;
-      padding: 10px 0 12px;
+      gap: 7px;
+      padding: 12px 0 14px;
     }
 
     body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-label {
@@ -712,7 +718,7 @@
 
     body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-footer {
       align-self: start;
-      padding-top: 6px;
+      padding-top: 10px;
     }
 
     body.asset-detail-image-mode .asset-management-view[data-image-orientation] .asset-detail-profile:has(> .asset-profile-landscape.is-portrait) .asset-profile-footer .asset-management-detail-tags {
@@ -1266,6 +1272,34 @@
 
     .asset-management-view.asset-detail-shared-transition .asset-management-detail-variations {
       animation: assetDetailSideEnter .3s .24s cubic-bezier(.16, 1, .3, 1) both;
+    }
+
+    .asset-management-view.asset-detail-swipe-next .asset-management-detail-layout {
+      animation: assetDetailSwipeNext .36s cubic-bezier(.16, 1, .3, 1) both;
+    }
+
+    .asset-management-view.asset-detail-swipe-prev .asset-management-detail-layout {
+      animation: assetDetailSwipePrev .36s cubic-bezier(.16, 1, .3, 1) both;
+    }
+
+    .asset-management-view.asset-detail-swipe-random .asset-management-detail-layout {
+      animation: assetDetailSwipeRandom .4s cubic-bezier(.16, 1, .3, 1) both;
+    }
+
+    /* 오른쪽으로 밀면 다음 에셋이 왼쪽에서, 왼쪽으로 밀면 이전 에셋이 오른쪽에서 들어온다. */
+    @keyframes assetDetailSwipeNext {
+      from { opacity: 0; transform: translateX(-48px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes assetDetailSwipePrev {
+      from { opacity: 0; transform: translateX(48px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes assetDetailSwipeRandom {
+      from { opacity: 0; transform: translateY(-40px) scale(.98); }
+      to { opacity: 1; transform: none; }
     }
 
     @keyframes assetDetailEnter {

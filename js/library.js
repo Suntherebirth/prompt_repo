@@ -1105,6 +1105,7 @@
     document.body.classList.toggle('asset-detail-image-mode', !!(activePrompt && isAssetDetailImageActive));
 
     if (activePrompt) {
+      bindAssetDetailSwipeNavigation(view);
       const restoreDetailToggleFocus = view.contains(document.activeElement)
         && document.activeElement.matches('[data-detail-image-toggle]');
       renderLibraryHeader();
@@ -1599,24 +1600,7 @@
     }
 
     const pendingLoads = [];
-    const scope = getAssetVariantScope(activeAssetVariantId);
-    const corePrompts = sortPromptsForTagGrid(coreSelections.flatMap(({ mainCategory, subCategory }) => (
-      getSortedPromptsForSubCategory(mainCategory, subCategory)
-    ))).filter(prompt => (
-      !activeAssetTagFilter || normalizePromptTags(prompt.tags).includes(activeAssetTagFilter)
-    )).filter(prompt => {
-      if (!assetConceptAllowsPrompt(scope, prompt.id)) return false;
-      if (showMissingAssetVersions) return true;
-      const activeVariant = getAssetPromptVariant(prompt);
-      const another = activeAssetAnotherId
-        ? (activeVariant?.another || []).find(item => item.id === activeAssetAnotherId)
-        : null;
-      const photo = another || activeVariant;
-      const hasVariant = activeAssetVariantId === 'base'
-        || !!findAssetVariantForPrompt(prompt, activeAssetVariantId);
-      if (!hasVariant) return false;
-      return promptHasOrientationImage(photo, assetImageOrientation);
-    });
+    const corePrompts = getAssetGridPrompts(coreSelections);
     const isSingleColumn = assetGridColumns === 1 && assetImageOrientation === 'landscape';
     view.innerHTML = `
       ${activeAssetTagFilter
@@ -1913,6 +1897,28 @@
     renderLibraryHeader();
   }
 
+  // 에셋 그리드에 실제로 보이는 순서. 상세 화면의 좌우 스와이프도 같은 순서를 따른다.
+  function getAssetGridPrompts(coreSelections = getCoreSubCategorySelections()) {
+    const scope = getAssetVariantScope(activeAssetVariantId);
+    return sortPromptsForTagGrid(coreSelections.flatMap(({ mainCategory, subCategory }) => (
+      getSortedPromptsForSubCategory(mainCategory, subCategory)
+    ))).filter(prompt => (
+      !activeAssetTagFilter || normalizePromptTags(prompt.tags).includes(activeAssetTagFilter)
+    )).filter(prompt => {
+      if (!assetConceptAllowsPrompt(scope, prompt.id)) return false;
+      if (showMissingAssetVersions) return true;
+      const activeVariant = getAssetPromptVariant(prompt);
+      const another = activeAssetAnotherId
+        ? (activeVariant?.another || []).find(item => item.id === activeAssetAnotherId)
+        : null;
+      const photo = another || activeVariant;
+      const hasVariant = activeAssetVariantId === 'base'
+        || !!findAssetVariantForPrompt(prompt, activeAssetVariantId);
+      if (!hasVariant) return false;
+      return promptHasOrientationImage(photo, assetImageOrientation);
+    });
+  }
+
   function getVisibleCoreAssetPrompts() {
     return getCoreSubCategorySelections().flatMap(({ mainCategory, subCategory }) => (
       getSortedPromptsForSubCategory(mainCategory, subCategory)
@@ -1937,10 +1943,14 @@
     renderLibraryHeader();
   }
 
-  function openAssetPromptDetail(promptId, sourceRect = null) {
+  function openAssetPromptDetail(promptId, sourceRect = null, { keepImageMode = false } = {}) {
     stopAssetGridMediaPlayback();
     stopAssetDetailMediaPlayback();
-    isAssetDetailImageActive = false;
+    isAssetDetailImageActive = keepImageMode;
+    assetProfileShowcaseVariantId = '';
+    assetProfileShowcaseAnotherId = '';
+    const view = document.getElementById('asset-management-view');
+    if (keepImageMode && view) view.dataset.profileTypingStarted = String(performance.now());
     const nextPromptId = String(promptId || '');
     if (!assetConceptAllowsPrompt(getAssetVariantScope(activeAssetVariantId), nextPromptId)) {
       activeAssetVariantId = 'base';
@@ -1968,6 +1978,123 @@
     }
     renderAssetManagement();
     renderLibraryHeader();
+  }
+
+  // direction: 'prev' | 'next' | 'random'. 이전/다음은 현재 그리드 순서를 따라 끝에서 반대쪽으로 순환한다.
+  function navigateAssetDetail(direction) {
+    const list = getAssetGridPrompts();
+    const currentIndex = list.findIndex(prompt => String(prompt.id) === String(activeAssetPromptId));
+    let target = null;
+    if (direction === 'random') {
+      const candidates = list.filter(prompt => String(prompt.id) !== String(activeAssetPromptId));
+      target = candidates[Math.floor(Math.random() * candidates.length)] || null;
+    } else if (list.length > 1 || currentIndex < 0) {
+      const step = direction === 'prev' ? -1 : 1;
+      const base = currentIndex < 0 ? (step > 0 ? -1 : 0) : currentIndex;
+      target = list[(base + step + list.length) % list.length] || null;
+    }
+    if (!target) {
+      showToast('넘어갈 다른 에셋이 없습니다');
+      return;
+    }
+    openAssetPromptDetail(target.id, null, { keepImageMode: isAssetDetailImageActive });
+    const view = document.getElementById('asset-management-view');
+    if (!view) return;
+    const swipeClass = `asset-detail-swipe-${direction}`;
+    view.classList.remove('asset-detail-entering', 'asset-detail-swipe-prev', 'asset-detail-swipe-next', 'asset-detail-swipe-random');
+    void view.offsetWidth;
+    view.classList.add(swipeClass);
+    window.setTimeout(() => view.classList.remove(swipeClass), 420);
+  }
+
+  // 탑바 아래 상세 화면 전체에서 스와이프로 에셋을 넘긴다. 몰입 모드에서는 어나더 스와이프를 쓰는 상단 사진만 제외한다.
+  function bindAssetDetailSwipeNavigation(view) {
+    if (!view || view.dataset.assetSwipeBound) return;
+    view.dataset.assetSwipeBound = '1';
+    let gesture = null;
+    let suppressClickUntil = 0;
+
+    const scrollableAncestor = (element, axis) => {
+      for (let node = element; node && node !== view; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        const overflow = axis === 'x' ? style.overflowX : style.overflowY;
+        const canScroll = axis === 'x'
+          ? node.scrollWidth > node.clientWidth + 1
+          : node.scrollHeight > node.clientHeight + 1;
+        if (canScroll && /(auto|scroll)/.test(overflow)) return node;
+      }
+      return null;
+    };
+
+    const canStart = target => activeAssetPromptId
+      && view.querySelector('.asset-management-detail')
+      && !(isAssetDetailImageActive && target.closest?.('.asset-profile-landscape'))
+      && !target.closest?.('input, textarea, select, [contenteditable="true"], .asset-another-confirm-overlay:not([hidden])')
+      && !view.querySelector('.asset-management-detail-image.is-zoomed');
+
+    const start = (x, y, target) => {
+      gesture = canStart(target) ? { x, y, target, time: performance.now() } : null;
+    };
+
+    const finish = (x, y) => {
+      if (!gesture) return;
+      const { target } = gesture;
+      const dx = x - gesture.x;
+      const dy = y - gesture.y;
+      const elapsed = performance.now() - gesture.time;
+      gesture = null;
+      if (elapsed > 900) return;
+      const imageCard = view.querySelector('.asset-management-detail-image');
+      if (Number(imageCard?.dataset.gestureUntil || 0) > performance.now()) return;
+      let direction = '';
+      if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        if (scrollableAncestor(target, 'x')) return;
+        direction = dx < 0 ? 'prev' : 'next';
+      } else if (dy >= 70 && dy > Math.abs(dx) * 1.3) {
+        const scroller = scrollableAncestor(target, 'y');
+        if (scroller && scroller.scrollTop > 0) return;
+        direction = 'random';
+      }
+      if (!direction) return;
+      suppressClickUntil = performance.now() + 450;
+      navigateAssetDetail(direction);
+    };
+
+    // 터치는 touch 이벤트로 받는다. 네이티브 스크롤이 끼어들면 pointer 이벤트는 pointercancel로 끊기기 때문이다.
+    view.addEventListener('touchstart', event => {
+      if (event.touches.length !== 1) {
+        gesture = null;
+        return;
+      }
+      const touch = event.touches[0];
+      start(touch.clientX, touch.clientY, event.target);
+    }, { passive: true });
+    view.addEventListener('touchend', event => {
+      if (event.touches.length) {
+        gesture = null;
+        return;
+      }
+      const touch = event.changedTouches[0];
+      if (touch) finish(touch.clientX, touch.clientY);
+    }, { passive: true });
+    view.addEventListener('touchcancel', () => { gesture = null; }, { passive: true });
+
+    view.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'touch' || event.button > 0) return;
+      start(event.clientX, event.clientY, event.target);
+    });
+    view.addEventListener('pointerup', event => {
+      if (event.pointerType === 'touch') return;
+      finish(event.clientX, event.clientY);
+    });
+
+    // 스와이프 직후 따라오는 click이 카드·이미지 동작으로 처리되지 않게 막는다.
+    view.addEventListener('click', event => {
+      if (performance.now() >= suppressClickUntil) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+    }, { capture: true });
   }
 
   function getAssetDetailTargetRect() {
