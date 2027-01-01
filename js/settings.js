@@ -492,9 +492,12 @@
   }
 
   function renderAssetGridSettings() {
+    assetGridColumns = assetImageOrientation === 'landscape' ? assetGridColumnsLandscape : assetGridColumnsPortrait;
     document.documentElement.style.setProperty('--asset-grid-columns', String(assetGridColumns));
     document.querySelectorAll('[data-asset-grid-columns]').forEach(button => {
-      const isActive = Number(button.dataset.assetGridColumns) === assetGridColumns;
+      const orientation = button.dataset.assetGridOrientation || assetImageOrientation;
+      const columns = orientation === 'landscape' ? assetGridColumnsLandscape : assetGridColumnsPortrait;
+      const isActive = Number(button.dataset.assetGridColumns) === columns;
       button.classList.toggle('active', isActive);
       button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     });
@@ -585,11 +588,15 @@
   }
 
   function setAssetGridColumns(columns, options = {}) {
-    assetGridColumns = normalizeAssetGridColumns(columns);
+    const orientation = options.orientation === 'landscape' ? 'landscape' : options.orientation === 'portrait' ? 'portrait' : assetImageOrientation;
+    const nextColumns = normalizeAssetGridColumns(columns);
+    if (orientation === 'landscape') assetGridColumnsLandscape = nextColumns;
+    else assetGridColumnsPortrait = nextColumns;
+    assetGridColumns = assetImageOrientation === 'landscape' ? assetGridColumnsLandscape : assetGridColumnsPortrait;
     renderAssetGridSettings();
     saveSettings();
     if (typeof renderAssetManagement === 'function' && !activeAssetPromptId) renderAssetManagement();
-    if (options.notify) showToast(`에셋 그리드를 ${assetGridColumns}열로 표시합니다`);
+    if (options.notify) showToast(`${orientation === 'landscape' ? '가로' : '세로'} 에셋을 ${nextColumns}열로 표시합니다`);
   }
 
   function normalizeAssetImageOrientation(orientation) {
@@ -599,6 +606,8 @@
   function setAssetImageOrientation(orientation, options = {}) {
     const previousOrientation = assetImageOrientation;
     assetImageOrientation = normalizeAssetImageOrientation(orientation);
+    assetGridColumns = assetImageOrientation === 'landscape' ? assetGridColumnsLandscape : assetGridColumnsPortrait;
+    renderAssetGridSettings();
     const orientationLimit = getAssetVariantOrientation(activeAssetVariantId);
     const switchedToProfile = !!orientationLimit && orientationLimit !== assetImageOrientation;
     if (switchedToProfile) {

@@ -93,6 +93,8 @@
   let isLargeItemGridEnabled = false;
   let isExportMetadataSanitizationEnabled = true;
   let assetGridColumns = 5;
+  let assetGridColumnsPortrait = 5;
+  let assetGridColumnsLandscape = 5;
   let assetImageOrientation = 'portrait';
   let assetWorkspaceTitle = '';
   let additionalInfoFields = [];
@@ -115,6 +117,7 @@
   let editingAssetMediaVariantId = null;
   let editingAssetMediaAnotherId = null;
   let selectedAssetManagerPromptId = null;
+  let selectedAssetManagerTab = 'assets';
   let selectedAssetManagerVariantId = 'base';
   let editingAssetCropItem = null;
   let editingAssetCropOrientation = 'portrait';

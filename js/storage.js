@@ -267,6 +267,8 @@
       isLargeItemGridEnabled,
       isExportMetadataSanitizationEnabled,
       assetGridColumns,
+      assetGridColumnsPortrait,
+      assetGridColumnsLandscape,
       assetImageOrientation,
       assetWorkspaceTitle,
       showMissingAssetVersions,
@@ -311,7 +313,11 @@
     setPrivateStealthMode(true);
     isExportMetadataSanitizationEnabled = storedSettings?.isExportMetadataSanitizationEnabled
       ?? localStorage.getItem(EXPORT_METADATA_SANITIZATION_KEY) !== '0';
-    setAssetGridColumns(storedSettings?.assetGridColumns ?? 5);
+    const legacyAssetGridColumns = normalizeAssetGridColumns(storedSettings?.assetGridColumns ?? 5);
+    assetGridColumnsPortrait = normalizeAssetGridColumns(storedSettings?.assetGridColumnsPortrait ?? legacyAssetGridColumns);
+    assetGridColumnsLandscape = normalizeAssetGridColumns(storedSettings?.assetGridColumnsLandscape ?? legacyAssetGridColumns);
+    assetGridColumns = assetGridColumnsPortrait;
+    renderAssetGridSettings();
     setAssetImageOrientation(storedSettings?.assetImageOrientation ?? 'portrait');
     setAssetWorkspaceTitle(storedSettings?.assetWorkspaceTitle ?? '');
     setShowMissingAssetVersions(storedSettings?.showMissingAssetVersions ?? false);

@@ -1096,13 +1096,19 @@
     const fullText = button?.querySelector('.asset-profile-value > span:first-child');
     if (!alias || !button || !fullText) return;
     button.style.fontSize = '';
-    if (/\s/.test(fullText.textContent || '')) return;
+    const text = fullText.textContent || '';
+    const maximum = Number.parseFloat(getComputedStyle(button).fontSize) || 53.1;
+    if (/\s/.test(text) || Array.from(text).length <= 6) return;
+    if (alias.clientWidth < 1) {
+      requestAnimationFrame(() => fitAssetProfileAlias(profile));
+      return;
+    }
     const availableWidth = Math.max(0, alias.clientWidth - 8);
-    const maximum = Number.parseFloat(getComputedStyle(button).fontSize) || 47.2;
     const minimum = Math.min(16, maximum);
     let low = minimum;
     let high = maximum;
     let fitted = minimum;
+    button.style.whiteSpace = 'nowrap';
     while (low <= high) {
       const next = Math.floor((low + high) * 10) / 20;
       button.style.fontSize = `${next}px`;
@@ -1116,6 +1122,7 @@
         high = next - 0.2;
       }
     }
+    button.style.whiteSpace = '';
     button.style.fontSize = `${fitted}px`;
   }
 
@@ -1309,6 +1316,7 @@
       });
       if (restoreDetailToggleFocus) detailToggle?.focus({ preventScroll: true });
       fitAssetProfileAlias(view.querySelector('.asset-detail-profile'));
+      requestAnimationFrame(() => fitAssetProfileAlias(view.querySelector('.asset-detail-profile')));
       animateAssetProfileTyping(view.querySelector('.asset-detail-profile'), Number(view.dataset.profileTypingStarted));
       view.querySelector('.asset-profile-additional-lock')?.addEventListener('click', event => {
         event.preventDefault();
@@ -2499,6 +2507,7 @@
     }
     selectedAssetManagerPromptId = selectedAssetManagerPromptId || prompts[0]?.id || null;
     document.getElementById('asset-media-manager-modal')?.classList.add('open');
+    setAssetManagerTab(selectedAssetManagerTab);
     renderAssetMediaManagerList();
     if (detailPrompt) {
       document.querySelector('#asset-media-manager-list .asset-media-manager-person.active')
@@ -2573,6 +2582,10 @@
     const prompt = prompts.find(item => String(item.id) === String(selectedAssetManagerPromptId));
     if (!prompt) {
       main.innerHTML = '<div class="asset-media-manager-empty">좌측에서 에셋을 선택하세요.</div>';
+      return;
+    }
+    if (selectedAssetManagerTab === 'private') {
+      renderAssetPrivateInfoManager(prompt);
       return;
     }
     const concepts = getAssetManagerConcepts(prompt);
@@ -2681,6 +2694,135 @@
       chip.addEventListener('click', () => toggleAssetRestrictedConcept(prompt.id, chip));
     });
     bindAssetManagerScope(main);
+  }
+
+  function setAssetManagerTab(tab) {
+    selectedAssetManagerTab = tab === 'private' ? 'private' : 'assets';
+    document.querySelectorAll('[data-manager-tab]').forEach(button => {
+      const isActive = button.dataset.managerTab === selectedAssetManagerTab;
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-selected', String(isActive));
+    });
+    renderAssetMediaManagerMain();
+  }
+
+  function renderAssetPrivateInfoManager(prompt) {
+    const main = document.getElementById('asset-media-manager-main');
+    if (!main || !prompt) return;
+    const fields = normalizeAdditionalInfoFields(additionalInfoFields);
+    const values = normalizeAdditionalInfoValues(prompt.additionalInfo);
+    main.dataset.promptId = String(prompt.id);
+    main.innerHTML = `
+      <section class="asset-private-manager-hero">
+        <div>
+          <span>선택한 에셋</span>
+          <h3>${esc(prompt.content || '이름 없는 에셋')}</h3>
+        </div>
+        <div class="asset-private-manager-summary">${fields.length}개 공용 항목</div>
+      </section>
+      <section class="asset-private-manager-section">
+        <div class="asset-manager-section-head">
+          <div>
+            <h4>비공개 정보 항목</h4>
+            <p>항목과 순서는 모든 핵심 에셋이 공유하고, 값만 이 에셋에 저장합니다.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" type="button" data-private-info-add>+ 항목 추가</button>
+        </div>
+        <div class="asset-private-manager-fields">
+          ${fields.map((field, index) => `
+            <article class="asset-private-manager-field" data-private-field-id="${esc(field.id)}">
+              <div class="asset-private-manager-field-definition">
+                <label>
+                  <span>항목 이름</span>
+                  <input type="text" value="${esc(field.label)}" maxlength="24" data-private-field-label />
+                </label>
+                <label class="asset-private-manager-multiple">
+                  <input type="checkbox" data-private-field-multiple ${field.multiple ? 'checked' : ''} />
+                  <span>여러 값 허용</span>
+                </label>
+                <div class="asset-private-manager-order-actions">
+                  <button type="button" data-private-field-up aria-label="${esc(field.label)} 위로 이동" ${index === 0 ? 'disabled' : ''}>↑</button>
+                  <button type="button" data-private-field-down aria-label="${esc(field.label)} 아래로 이동" ${index === fields.length - 1 ? 'disabled' : ''}>↓</button>
+                </div>
+                <button class="asset-manager-icon-button is-danger" type="button" data-private-field-delete aria-label="${esc(field.label)} 항목 삭제">${ASSET_MANAGER_ICONS.trash}</button>
+              </div>
+              <label class="asset-private-manager-value">
+                <span>${esc(prompt.content || '선택 에셋')}의 값</span>
+                ${field.multiple
+                  ? `<textarea rows="2" data-private-field-value placeholder="여러 값은 줄바꿈으로 입력">${esc((values[field.id] || []).join('\n'))}</textarea>`
+                  : `<input type="text" data-private-field-value value="${esc((values[field.id] || [])[0] || '')}" placeholder="값 입력" />`}
+              </label>
+            </article>
+          `).join('') || '<div class="asset-private-manager-empty">아직 공용 항목이 없습니다. 항목 추가를 눌러 시작하세요.</div>'}
+        </div>
+      </section>
+    `;
+    main.querySelector('[data-private-info-add]')?.addEventListener('click', () => {
+      const id = uid();
+      additionalInfoFields = [...normalizeAdditionalInfoFields(additionalInfoFields), { id, label: `새 항목 ${additionalInfoFields.length + 1}`, multiple: false }];
+      saveSettings();
+      renderAssetPrivateInfoManager(prompt);
+      main.querySelector(`[data-private-field-id="${CSS.escape(id)}"] [data-private-field-label]`)?.focus();
+    });
+    main.querySelectorAll('.asset-private-manager-field').forEach(card => {
+      const fieldId = card.dataset.privateFieldId;
+      const labelInput = card.querySelector('[data-private-field-label]');
+      const multipleInput = card.querySelector('[data-private-field-multiple]');
+      const valueInput = card.querySelector('[data-private-field-value]');
+      labelInput?.addEventListener('change', () => {
+        const nextLabel = labelInput.value.trim();
+        const duplicate = additionalInfoFields.some(field => field.id !== fieldId && field.label.toLocaleLowerCase('ko-KR') === nextLabel.toLocaleLowerCase('ko-KR'));
+        if (!nextLabel || duplicate) {
+          showToast(duplicate ? '같은 이름의 항목이 이미 있습니다' : '항목 이름을 입력하세요', 'warning');
+          renderAssetPrivateInfoManager(prompt);
+          return;
+        }
+        additionalInfoFields = additionalInfoFields.map(field => field.id === fieldId ? { ...field, label: nextLabel } : field);
+        saveSettings();
+        renderAssetPrivateInfoManager(prompt);
+      });
+      multipleInput?.addEventListener('change', () => {
+        additionalInfoFields = additionalInfoFields.map(field => field.id === fieldId ? { ...field, multiple: multipleInput.checked } : field);
+        saveSettings();
+        renderAssetPrivateInfoManager(prompt);
+      });
+      const saveValues = () => {
+        const fieldValues = multipleInput?.checked
+          ? valueInput.value.split(/\r?\n/).map(value => value.trim()).filter(Boolean)
+          : [valueInput.value.trim()].filter(Boolean);
+        const nextValues = normalizeAdditionalInfoValues(prompt.additionalInfo);
+        if (fieldValues.length) nextValues[fieldId] = fieldValues;
+        else delete nextValues[fieldId];
+        prompt.additionalInfo = nextValues;
+        save();
+      };
+      valueInput?.addEventListener('change', saveValues);
+      card.querySelector('[data-private-field-up]')?.addEventListener('click', () => moveAssetPrivateField(fieldId, -1, prompt));
+      card.querySelector('[data-private-field-down]')?.addEventListener('click', () => moveAssetPrivateField(fieldId, 1, prompt));
+      card.querySelector('[data-private-field-delete]')?.addEventListener('click', () => {
+        if (!confirm(`"${labelInput.value}" 항목을 모든 핵심 에셋에서 삭제하시겠습니까?`)) return;
+        additionalInfoFields = additionalInfoFields.filter(field => field.id !== fieldId);
+        prompts.forEach(item => {
+          if (!isSubCategoryCoreEnabled(item.mainCategory, item.subCategory) || !item.additionalInfo) return;
+          delete item.additionalInfo[fieldId];
+        });
+        saveSettings();
+        save();
+        render();
+        renderAssetPrivateInfoManager(prompt);
+      });
+    });
+  }
+
+  function moveAssetPrivateField(fieldId, direction, prompt) {
+    const fields = normalizeAdditionalInfoFields(additionalInfoFields);
+    const currentIndex = fields.findIndex(field => field.id === fieldId);
+    const nextIndex = currentIndex + direction;
+    if (currentIndex < 0 || nextIndex < 0 || nextIndex >= fields.length) return;
+    [fields[currentIndex], fields[nextIndex]] = [fields[nextIndex], fields[currentIndex]];
+    additionalInfoFields = fields;
+    saveSettings();
+    renderAssetPrivateInfoManager(prompt);
   }
 
   function getRestrictedAssetConceptLabels() {

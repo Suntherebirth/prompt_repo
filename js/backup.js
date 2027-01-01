@@ -96,6 +96,8 @@
       promptTagLayouts,
       additionalInfoFields: normalizeAdditionalInfoFields(additionalInfoFields),
       additionalInfoRevealMode: additionalInfoRevealMode === 'item' ? 'item' : 'all',
+      assetGridColumnsPortrait,
+      assetGridColumnsLandscape,
       hiddenMainCategories: [...hiddenMainCategories],
       leftPanelTab,
     };
@@ -196,6 +198,11 @@
       : {};
     additionalInfoFields = normalizeAdditionalInfoFields(parsed.additionalInfoFields);
     additionalInfoRevealMode = parsed.additionalInfoRevealMode === 'item' ? 'item' : 'all';
+    const legacyAssetGridColumns = normalizeAssetGridColumns(parsed.settings?.assetGridColumns ?? assetGridColumns);
+    assetGridColumnsPortrait = normalizeAssetGridColumns(parsed.assetGridColumnsPortrait ?? parsed.settings?.assetGridColumnsPortrait ?? legacyAssetGridColumns);
+    assetGridColumnsLandscape = normalizeAssetGridColumns(parsed.assetGridColumnsLandscape ?? parsed.settings?.assetGridColumnsLandscape ?? legacyAssetGridColumns);
+    assetGridColumns = assetImageOrientation === 'landscape' ? assetGridColumnsLandscape : assetGridColumnsPortrait;
+    renderAssetGridSettings();
 
     if (nextPrompts.length === 0 && nextComposed.length === 0 && nextCustomCombos.length === 0) {
       throw new Error('EMPTY_DATA');

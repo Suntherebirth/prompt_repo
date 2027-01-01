@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; object-src 'none'; base-uri 'self'; form-action 'none'" />
   <title>프롬프트 저장소</title>
-  <link rel="stylesheet" href="./css/styles.css?v=20270102-detail-spacing-rhythm-2" />
+  <link rel="stylesheet" href="./css/styles.css?v=20270102-private-info-manager" />
 </head>
 <body>
 
@@ -415,11 +415,43 @@
       </button>
       <button class="asset-settings-manage" type="button" aria-labelledby="asset-settings-manage-title" aria-describedby="asset-settings-manage-description" onclick="openAssetMediaManagerModal()">
         <span class="asset-settings-copy">
-          <strong id="asset-settings-manage-title">컨셉, 미디어 및 IRP 관리</strong>
-          <span id="asset-settings-manage-description">아이콘·컨셉·어나더 사진과 미디어, IRP를 편집합니다.</span>
+          <strong id="asset-settings-manage-title">컨셉, 미디어, IRP 및 비공개 정보 관리</strong>
+          <span id="asset-settings-manage-description">아이콘·컨셉·어나더·미디어·IRP와 핵심 에셋의 비공개 정보를 편집합니다.</span>
         </span>
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
       </button>
+      <section class="asset-settings-group" aria-labelledby="asset-settings-display-title">
+        <h3 id="asset-settings-display-title">표시 카드 수</h3>
+        <div class="asset-settings-row">
+          <div class="asset-settings-copy">
+            <strong id="asset-settings-landscape-grid-title">가로 사진</strong>
+          </div>
+          <div class="asset-settings-choices" role="group" aria-labelledby="asset-settings-landscape-grid-title">
+            <button class="settings-level-btn" type="button" data-asset-grid-orientation="landscape" data-asset-grid-columns="1" onclick="setAssetGridColumns(1, { orientation: 'landscape' })">1열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-orientation="landscape" data-asset-grid-columns="2" onclick="setAssetGridColumns(2, { orientation: 'landscape' })">2열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-orientation="landscape" data-asset-grid-columns="3" onclick="setAssetGridColumns(3, { orientation: 'landscape' })">3열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-orientation="landscape" data-asset-grid-columns="4" onclick="setAssetGridColumns(4, { orientation: 'landscape' })">4열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-orientation="landscape" data-asset-grid-columns="5" onclick="setAssetGridColumns(5, { orientation: 'landscape' })">5열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-orientation="landscape" data-asset-grid-columns="6" onclick="setAssetGridColumns(6, { orientation: 'landscape' })">6열</button>
+          </div>
+        </div>
+        <div class="asset-settings-row">
+          <div class="asset-settings-copy">
+            <strong id="asset-settings-portrait-grid-title">세로 사진</strong>
+          </div>
+          <div class="asset-settings-choices" role="group" aria-labelledby="asset-settings-portrait-grid-title">
+            <button class="settings-level-btn" type="button" data-asset-grid-orientation="portrait" data-asset-grid-columns="1" onclick="setAssetGridColumns(1, { orientation: 'portrait' })">1열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-orientation="portrait" data-asset-grid-columns="2" onclick="setAssetGridColumns(2, { orientation: 'portrait' })">2열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-orientation="portrait" data-asset-grid-columns="3" onclick="setAssetGridColumns(3, { orientation: 'portrait' })">3열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-orientation="portrait" data-asset-grid-columns="4" onclick="setAssetGridColumns(4, { orientation: 'portrait' })">4열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-orientation="portrait" data-asset-grid-columns="5" onclick="setAssetGridColumns(5, { orientation: 'portrait' })">5열</button>
+            <button class="settings-level-btn" type="button" data-asset-grid-orientation="portrait" data-asset-grid-columns="6" onclick="setAssetGridColumns(6, { orientation: 'portrait' })">6열</button>
+          </div>
+        </div>
+      </section>
+      <details class="asset-settings-console">
+        <summary>기타 콘솔 <span>거의 사용하지 않는 설정</span></summary>
+        <div class="asset-settings-console-body">
       <section class="asset-settings-group" aria-labelledby="asset-settings-asset-title">
         <h3 id="asset-settings-asset-title">에셋</h3>
         <button class="asset-settings-row asset-settings-switch-row" type="button" onclick="openAssetPromptAddModal()">
@@ -439,22 +471,8 @@
           </div>
         </div>
       </section>
-      <section class="asset-settings-group" aria-labelledby="asset-settings-display-title">
-        <h3 id="asset-settings-display-title">화면 보기</h3>
-        <div class="asset-settings-row">
-          <div class="asset-settings-copy">
-            <strong id="asset-settings-grid-title">한 줄에 표시할 카드 수</strong>
-            <span>1열은 가로 사진에서 사진 옆에 정보를 보여 줍니다. 세로 사진에서는 2열로 표시됩니다.</span>
-          </div>
-          <div class="asset-settings-choices" role="group" aria-labelledby="asset-settings-grid-title">
-            <button class="settings-level-btn" type="button" data-asset-grid-columns="1" title="가로 사진 보기에서 사진 옆에 정보를 표시합니다" onclick="setAssetGridColumns(1)">1열</button>
-            <button class="settings-level-btn" type="button" data-asset-grid-columns="2" onclick="setAssetGridColumns(2)">2열</button>
-            <button class="settings-level-btn" type="button" data-asset-grid-columns="3" onclick="setAssetGridColumns(3)">3열</button>
-            <button class="settings-level-btn" type="button" data-asset-grid-columns="4" onclick="setAssetGridColumns(4)">4열</button>
-            <button class="settings-level-btn" type="button" data-asset-grid-columns="5" onclick="setAssetGridColumns(5)">5열</button>
-            <button class="settings-level-btn" type="button" data-asset-grid-columns="6" onclick="setAssetGridColumns(6)">6열</button>
-          </div>
-        </div>
+      <section class="asset-settings-group" aria-labelledby="asset-settings-extra-display-title">
+        <h3 id="asset-settings-extra-display-title">기타 표시</h3>
         <button class="asset-settings-row asset-settings-switch-row" id="asset-missing-variant-toggle-btn" type="button" role="switch" aria-checked="false" aria-labelledby="asset-settings-missing-title" aria-describedby="asset-settings-missing-description" onclick="toggleAssetMissingVersions()">
           <span class="asset-settings-copy">
             <strong id="asset-settings-missing-title">없는 컨셉도 표시</strong>
@@ -514,6 +532,8 @@
           </div>
         </div>
       </section>
+        </div>
+      </details>
       <button class="asset-settings-back" type="button" onclick="moveToPromptWorkspace()">프롬프트 저장소로 이동</button>
     </div>
   </div>
@@ -675,12 +695,16 @@
 <div class="modal" id="asset-media-manager-modal" onclick="handleAssetMediaManagerBackdrop(event)">
   <div class="modal-card asset-media-manager-card" role="dialog" aria-modal="true" aria-labelledby="asset-media-manager-title">
     <div class="modal-header">
-      <h2 id="asset-media-manager-title">컨셉, 미디어 및 IRP 관리</h2>
+      <h2 id="asset-media-manager-title">컨셉, 미디어, IRP 및 비공개 정보 관리</h2>
       <div class="asset-manager-actions">
         <button id="asset-media-deduplicate-button" class="btn btn-secondary btn-sm" type="button" onclick="deduplicateExistingAssetMedia()">중복 미디어 정리</button>
         <button class="btn btn-secondary btn-sm" type="button" onclick="closeAssetMediaManagerModal()">닫기</button>
       </div>
     </div>
+    <nav class="asset-media-manager-tabs" aria-label="에셋 관리 영역">
+      <button class="asset-media-manager-tab active" type="button" data-manager-tab="assets" onclick="setAssetManagerTab('assets')">컨셉 · 미디어 · IRP</button>
+      <button class="asset-media-manager-tab" type="button" data-manager-tab="private" onclick="setAssetManagerTab('private')">비공개 정보</button>
+    </nav>
     <div class="asset-media-manager-layout">
       <aside class="asset-media-manager-sidebar">
         <input id="asset-media-manager-search" type="search" placeholder="이름 또는 태그 검색" oninput="renderAssetMediaManagerList()" />

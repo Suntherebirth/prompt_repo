@@ -12,6 +12,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      aspect-ratio: 4 / 3;
     }
 
     :root {
@@ -2169,7 +2170,19 @@
       gap: 8px;
       overflow-x: auto;
       overflow-y: hidden;
+      scrollbar-width: none;
       scroll-snap-type: x proximity;
+    }
+
+    .asset-management-view[data-image-orientation] .is-profile-layout .asset-management-variation-grid::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    .asset-management-view[data-image-orientation="landscape"] .is-profile-layout .asset-management-variation-grid {
+      grid-auto-columns: 76px;
+      gap: 10px;
     }
 
     .is-profile-layout .asset-management-variation-card {
@@ -2178,6 +2191,10 @@
       min-height: 0;
       height: auto;
       scroll-snap-align: start;
+    }
+
+    .asset-management-view[data-image-orientation="landscape"] .is-profile-layout .asset-management-variation-card {
+      width: 76px;
     }
 
     .is-profile-layout .asset-management-variation-card .asset-concept-another-hotspot,
@@ -2202,11 +2219,11 @@
     .asset-management-view[data-image-orientation="landscape"] .is-profile-layout .asset-management-variation-card > img,
     .asset-management-view[data-image-orientation="landscape"] .is-profile-layout .asset-management-variation-card > .empty-state {
       min-height: 0;
-      max-height: 39px;
-      width: 52px;
-      height: 39px;
+      max-height: 57px;
+      width: 74px;
+      height: 57px;
       aspect-ratio: 4 / 3;
-      flex: 0 0 39px;
+      flex: 0 0 57px;
       overflow: hidden;
     }
 
@@ -2546,11 +2563,11 @@
     .asset-profile-landscape {
       grid-area: photo;
       position: relative;
-      width: 100%;
+      width: 304px;
+      height: 228px;
       max-height: 228px;
       align-self: center;
       justify-self: start;
-      aspect-ratio: 16 / 9;
       overflow: hidden;
       filter:
         drop-shadow(0 14px 18px rgba(0, 0, 0, .18))
@@ -2561,7 +2578,7 @@
       display: block;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
     }
 
     .asset-profile-landscape.is-empty {
@@ -2589,7 +2606,7 @@
       border-radius: 0;
       background: transparent;
       box-shadow: none;
-      font-size: clamp(1.8rem, 4vw, 3.45rem);
+      font-size: clamp(2rem, 4.5vw, 4.1rem);
       font-weight: 760;
       line-height: 1.02;
       letter-spacing: .035em;
@@ -8755,6 +8772,68 @@
       flex-shrink: 0;
     }
 
+    .asset-settings-console {
+      border: 1px solid #293140;
+      border-radius: 12px;
+      background: #11151C;
+      overflow: hidden;
+    }
+
+    .asset-settings-console > summary {
+      display: flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      color: #D7DFEB;
+      font-size: .9rem;
+      font-weight: 750;
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+    }
+
+    .asset-settings-console > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .asset-settings-console > summary::after {
+      color: #7E8CA2;
+      font-size: .9rem;
+      content: '+';
+      transition: transform .18s ease;
+    }
+
+    .asset-settings-console[open] > summary::after {
+      transform: rotate(45deg);
+    }
+
+    .asset-settings-console > summary > span {
+      margin-left: auto;
+      margin-right: 12px;
+      color: #738097;
+      font-size: .72rem;
+      font-weight: 500;
+    }
+
+    .asset-settings-console-body {
+      display: grid;
+      gap: 12px;
+      padding: 12px;
+      border-top: 1px solid #293140;
+      background: #0D1016;
+    }
+
+    .asset-settings-console-body .asset-settings-group {
+      border-color: #293140;
+      background: #171B22;
+    }
+
+    .asset-settings-page-title {
+      margin-top: 0;
+      opacity: 1;
+    }
+
     .asset-settings-manage,
     .asset-settings-group {
       border: 1px solid #2A3140;
@@ -8845,11 +8924,6 @@
       grid-template-columns: minmax(0, 1fr) minmax(140px, 180px);
       align-items: center;
       gap: 12px;
-    }
-
-    .asset-settings-page-title {
-      margin-top: 18px;
-      opacity: 0.82;
     }
 
     .asset-settings-title-input {
@@ -9059,6 +9133,172 @@
       flex: 1;
       min-height: 0;
       overflow: hidden;
+    }
+
+    .asset-media-manager-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 8px 16px 0;
+      border-bottom: 1px solid #232A36;
+      background: #141820;
+    }
+
+    .asset-media-manager-tab {
+      min-height: 42px;
+      padding: 0 16px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: #8997AA;
+      font: inherit;
+      font-size: .82rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    .asset-media-manager-tab.active {
+      border-bottom-color: #6ED5C3;
+      color: #C9FFF6;
+      background: linear-gradient(180deg, transparent, rgba(110, 213, 195, .07));
+    }
+
+    .asset-private-manager-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 20px;
+      border: 1px solid #2C3848;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(110, 213, 195, .08), rgba(110, 213, 195, 0)), #171C25;
+    }
+
+    .asset-private-manager-hero > div > span {
+      color: #8493A9;
+      font-size: .7rem;
+    }
+
+    .asset-private-manager-hero h3 {
+      margin: 3px 0 0;
+      color: #F1F7F5;
+      font-size: 1.25rem;
+    }
+
+    .asset-private-manager-summary {
+      padding: 7px 11px;
+      border: 1px solid rgba(110, 213, 195, .24);
+      border-radius: 999px;
+      color: #A6E9DF;
+      font-size: .74rem;
+    }
+
+    .asset-private-manager-section {
+      display: grid;
+      gap: 14px;
+      padding: 18px 20px 22px;
+    }
+
+    .asset-private-manager-section .asset-manager-section-head > div {
+      display: grid;
+      gap: 5px;
+    }
+
+    .asset-private-manager-section .asset-manager-section-head p {
+      margin: 0;
+      color: #8997AA;
+      font-size: .75rem;
+    }
+
+    .asset-private-manager-fields {
+      display: grid;
+      gap: 12px;
+    }
+
+    .asset-private-manager-field {
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid #2C3544;
+      border-radius: 12px;
+      background: #141923;
+    }
+
+    .asset-private-manager-field-definition {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) auto 54px 34px;
+      align-items: end;
+      gap: 10px;
+    }
+
+    .asset-private-manager-field label {
+      display: grid;
+      gap: 6px;
+      color: #93A1B5;
+      font-size: .7rem;
+    }
+
+    .asset-private-manager-field input[type="text"],
+    .asset-private-manager-field textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #354052;
+      border-radius: 9px;
+      background: #0E1219;
+      color: #E9EFF8;
+      font: inherit;
+      font-size: .82rem;
+    }
+
+    .asset-private-manager-field input[type="text"] {
+      min-height: 38px;
+      padding: 0 10px;
+    }
+
+    .asset-private-manager-field textarea {
+      resize: vertical;
+      min-height: 62px;
+      padding: 10px;
+      line-height: 1.5;
+    }
+
+    .asset-private-manager-multiple {
+      display: flex !important;
+      min-height: 38px;
+      align-items: center;
+      gap: 7px !important;
+      padding: 0 4px;
+    }
+
+    .asset-private-manager-order-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .asset-private-manager-order-actions button {
+      display: grid;
+      width: 25px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid #344052;
+      border-radius: 9px;
+      background: #10151D;
+      color: #77869C;
+      font-size: .74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .asset-private-manager-order-actions button:disabled {
+      opacity: .32;
+      cursor: default;
+    }
+
+    .asset-private-manager-empty {
+      padding: 28px;
+      border: 1px dashed #344052;
+      border-radius: 12px;
+      color: #8997AA;
+      text-align: center;
     }
 
     .asset-media-manager-sidebar {
