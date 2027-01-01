@@ -1319,7 +1319,7 @@
           item?.classList.add('is-unlocked');
           event.currentTarget.setAttribute('aria-expanded', 'true');
           event.currentTarget.setAttribute('aria-label', '비공개 정보 열람 완료');
-          window.setTimeout(() => item?.classList.add('is-unlock-complete'), 620);
+          window.setTimeout(() => item?.classList.add('is-unlock-complete'), 320);
         });
       });
       const variationActionsToggle = view.querySelector('.asset-management-detail-variations-title');
@@ -1995,12 +1995,24 @@
     renderLibraryHeader();
   }
 
-  // direction: 'prev' | 'next' | 'random'. 이전/다음은 현재 그리드 순서를 따라 끝에서 반대쪽으로 순환한다.
+  // 위로 스와이프 시 되돌아갈 수 있도록 스와이프로 떠난 에셋 id를 순서대로 쌓아 둔다.
+  const assetDetailSwipeHistory = [];
+
+  // direction: 'prev' | 'next' | 'random' | 'back'. 이전/다음은 현재 그리드 순서를 따라 끝에서 반대쪽으로 순환한다.
   function navigateAssetDetail(direction) {
     const list = getAssetGridPrompts();
     const currentIndex = list.findIndex(prompt => String(prompt.id) === String(activeAssetPromptId));
     let target = null;
-    if (direction === 'random') {
+    if (direction === 'back') {
+      while (assetDetailSwipeHistory.length && !target) {
+        const id = assetDetailSwipeHistory.pop();
+        if (String(id) !== String(activeAssetPromptId)) target = prompts.find(prompt => String(prompt.id) === String(id)) || null;
+      }
+      if (!target) {
+        showToast('돌아갈 이전 에셋이 없습니다');
+        return;
+      }
+    } else if (direction === 'random') {
       const candidates = list.filter(prompt => String(prompt.id) !== String(activeAssetPromptId));
       target = candidates[Math.floor(Math.random() * candidates.length)] || null;
     } else if (list.length > 1 || currentIndex < 0) {
@@ -2012,11 +2024,15 @@
       showToast('넘어갈 다른 에셋이 없습니다');
       return;
     }
+    if (direction !== 'back' && activeAssetPromptId) {
+      assetDetailSwipeHistory.push(activeAssetPromptId);
+      if (assetDetailSwipeHistory.length > 50) assetDetailSwipeHistory.shift();
+    }
     openAssetPromptDetail(target.id, null, { keepImageMode: isAssetDetailImageActive });
     const view = document.getElementById('asset-management-view');
     if (!view) return;
     const swipeClass = `asset-detail-swipe-${direction}`;
-    view.classList.remove('asset-detail-entering', 'asset-detail-swipe-prev', 'asset-detail-swipe-next', 'asset-detail-swipe-random');
+    view.classList.remove('asset-detail-entering', 'asset-detail-swipe-prev', 'asset-detail-swipe-next', 'asset-detail-swipe-random', 'asset-detail-swipe-back');
     void view.offsetWidth;
     view.classList.add(swipeClass);
     window.setTimeout(() => view.classList.remove(swipeClass), 420);
@@ -2043,7 +2059,8 @@
 
     const canStart = target => activeAssetPromptId
       && view.querySelector('.asset-management-detail')
-      && !(isAssetDetailImageActive && target.closest?.('.asset-profile-landscape'))
+      // 컨셉 카드 영역 스크롤이 스와이프로 오판되지 않도록 왼쪽 메인 사진에서 시작한 제스처만 받는다.
+      && target.closest?.('.asset-management-detail-main')
       && !target.closest?.('input, textarea, select, [contenteditable="true"], .asset-another-confirm-overlay:not([hidden])')
       && !view.querySelector('.asset-management-detail-image.is-zoomed');
 
@@ -2069,6 +2086,10 @@
         const scroller = scrollableAncestor(target, 'y');
         if (scroller && scroller.scrollTop > 0) return;
         direction = 'random';
+      } else if (dy <= -70 && -dy > Math.abs(dx) * 1.3) {
+        const scroller = scrollableAncestor(target, 'y');
+        if (scroller && scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 1) return;
+        direction = 'back';
       }
       if (!direction) return;
       suppressClickUntil = performance.now() + 450;
