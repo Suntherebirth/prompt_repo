@@ -8,11 +8,11 @@
       font-family: 'Segoe UI', system-ui, sans-serif;
       background: #0F1117;
       color: #F3F6FB;
+      width: 100vw;
       height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      aspect-ratio: 4 / 3;
     }
 
     :root {
@@ -2683,6 +2683,31 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035);
     }
 
+    .asset-detail-profile:not(.is-tag-sequence-ready) .asset-profile-expansion-slot {
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .asset-detail-profile.is-tag-sequence-ready .asset-profile-expansion-slot {
+      animation: asset-private-slot-enter .42s cubic-bezier(.16, 1, .3, 1) both;
+    }
+
+    @keyframes asset-private-slot-enter {
+      from {
+        border-color: transparent;
+        background-color: transparent;
+        box-shadow: none;
+        opacity: 0;
+        transform: translateY(7px) scale(.99);
+      }
+      to {
+        border-color: rgba(143, 220, 206, .16);
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
     .asset-profile-expansion-slot::-webkit-scrollbar {
       display: none;
     }
@@ -2856,17 +2881,17 @@
     .asset-detail-profile.is-tag-sequence-ready:not(.is-additional-unlocked) .asset-profile-additional-lock {
       visibility: visible;
       animation: asset-private-cover-enter .42s cubic-bezier(.16, 1, .3, 1) both;
-      animation-delay: var(--profile-private-delay, 650ms);
+      animation-delay: calc(var(--profile-private-delay, 650ms) + 180ms);
     }
 
     .asset-detail-profile.is-tag-sequence-ready:not(.is-additional-unlocked) .asset-profile-private-shackle {
       animation: asset-private-shackle-lock .42s cubic-bezier(.16, 1, .3, 1) both;
-      animation-delay: calc(var(--profile-private-delay, 650ms) + 90ms);
+      animation-delay: calc(var(--profile-private-delay, 650ms) + 270ms);
     }
 
     .asset-detail-profile.is-tag-sequence-ready:not(.is-additional-unlocked) .asset-profile-private-lock {
       animation: asset-private-lock-settle .28s cubic-bezier(.16, 1, .3, 1) both;
-      animation-delay: calc(var(--profile-private-delay, 650ms) + 390ms);
+      animation-delay: calc(var(--profile-private-delay, 650ms) + 570ms);
     }
 
     .asset-profile-private-lock {
