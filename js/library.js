@@ -121,15 +121,11 @@
 
   function resetAssetAnotherState() {
     stopAssetGridMediaPlayback();
+    stopAssetDetailMediaPlayback();
     activeAssetAnotherId = '';
     pendingAssetAnotherId = null;
     activeAssetTransitionText = '';
     isAssetAnotherEntryStage1Armed = false;
-    activeAssetMediaRequestId += 1;
-    if (activeAssetMediaTimer) {
-      window.clearTimeout(activeAssetMediaTimer);
-      activeAssetMediaTimer = null;
-    }
     document.querySelector('.asset-transition-dialog')?.remove();
   }
 
@@ -455,7 +451,7 @@
       const orientationLimit = isAssetTab ? getAssetVariantOrientation(activeAssetVariantId) : null;
       workspaceModeToggle.title = isAssetTab
         ? (orientationLimit
-          ? `${getAssetConceptOrientationLabel(orientationLimit)} 컨셉에서는 방향을 전환할 수 없습니다`
+          ? `${getAssetConceptOrientationLabel(orientationLimit)} 컨셉입니다. 방향 전환 시 프로필 사진을 표시합니다`
           : `${assetImageOrientation === 'landscape' ? '세로' : '가로'} 에셋으로 전환`)
         : (isCustomComboMode ? '커스텀 조합으로 전환' : '커스텀 콤보로 전환');
       if (workspaceModeToggle.dataset.workspaceState !== modeState) {
@@ -1034,8 +1030,11 @@
             </div>
             <div class="asset-management-detail-variations">
               <div class="asset-management-detail-variations-header">
-                <div class="asset-management-detail-variations-title">컨셉</div>
-                <div class="asset-management-detail-variation-actions">
+                <button class="asset-management-detail-variations-title" type="button" aria-expanded="false" aria-controls="asset-management-detail-variation-actions">
+                  <span>컨셉</span>
+                  <span class="asset-management-detail-variations-chevron" aria-hidden="true"></span>
+                </button>
+                <div class="asset-management-detail-variation-actions" id="asset-management-detail-variation-actions" hidden>
                   <button class="asset-management-detail-add" type="button" data-asset-action="add-variant" data-prompt-id="${esc(activePrompt.id)}">+ 컨셉</button>
                   <button class="asset-management-detail-add" type="button" data-asset-action="add-media" data-prompt-id="${esc(activePrompt.id)}" data-variant-id="${esc(detailVariantId)}" data-another-id="${esc(activeAssetAnotherId)}">+ 미디어</button>
                   <button class="asset-management-detail-add" type="button" data-asset-action="crop-image">크롭</button>
@@ -1104,6 +1103,13 @@
         view.classList.add('asset-detail-entering');
       }
       view.querySelector('.asset-management-detail-back')?.addEventListener('click', closeAssetPromptDetail);
+      const variationActionsToggle = view.querySelector('.asset-management-detail-variations-title');
+      variationActionsToggle?.addEventListener('click', () => {
+        const isExpanded = variationActionsToggle.getAttribute('aria-expanded') === 'true';
+        variationActionsToggle.setAttribute('aria-expanded', String(!isExpanded));
+        const actions = document.getElementById(variationActionsToggle.getAttribute('aria-controls'));
+        if (actions) actions.hidden = isExpanded;
+      });
       view.querySelector('[data-asset-action="add-variant"]')?.addEventListener('click', event => {
         openAssetVariantModal(event.currentTarget.dataset.promptId);
       });
@@ -1118,6 +1124,9 @@
         if (isAssetDetailGestureTap(event.currentTarget)) return;
         playRandomAssetPromptMedia(activePrompt, event.currentTarget);
       });
+      if (isAssetGridMediaPlaybackEnabled && hasPlayableMedia) {
+        syncAssetDetailMediaPlayback(activePrompt, view.querySelector('.asset-management-detail-image'));
+      }
       bindAssetDetailImageZoom(view.querySelector('.asset-management-detail-image'));
       view.querySelector('.asset-another-confirm-overlay')?.addEventListener('click', event => {
         event.stopPropagation();
@@ -1374,11 +1383,22 @@
   function setAssetGridMediaPlayback(enabled, options = {}) {
     isAssetGridMediaPlaybackEnabled = enabled === true;
     stopAssetGridMediaPlayback();
+    stopAssetDetailMediaPlayback();
     renderAssetMediaPlaybackSettings();
     if (options.persist === false) return;
     saveSettings();
     renderLibraryHeader();
-    if (isAssetGridMediaPlaybackEnabled) syncAssetGridMediaPlayback();
+    if (isAssetGridMediaPlaybackEnabled) {
+      if (activeAssetPromptId) {
+        const prompt = prompts.find(item => String(item.id) === String(activeAssetPromptId));
+        syncAssetDetailMediaPlayback(
+          prompt,
+          document.querySelector('.asset-management-detail-image'),
+        );
+      } else {
+        syncAssetGridMediaPlayback();
+      }
+    }
   }
 
   function syncAssetGridMediaPlayback() {
@@ -3404,6 +3424,41 @@
       activeAssetMediaTimer = window.setTimeout(() => playRandomAssetPromptMedia(prompt, container), 5000);
     } else if (assetMediaPlaybackMode === 'single') {
       activeAssetMediaTimer = window.setTimeout(() => restoreAssetPromptImage(container, player, key), 5000);
+    }
+  }
+
+  function syncAssetDetailMediaPlayback(prompt, container) {
+    if (!isAssetGridMediaPlaybackEnabled || !activeAssetPromptId || !prompt || !container) return;
+    window.requestAnimationFrame(() => {
+      if (!isAssetGridMediaPlaybackEnabled
+        || !container.isConnected
+        || String(activeAssetPromptId) !== String(prompt.id)
+        || container.classList.contains('is-playing-asset-media')) return;
+      playRandomAssetPromptMedia(prompt, container);
+    });
+  }
+
+  function stopAssetDetailMediaPlayback() {
+    activeAssetMediaRequestId += 1;
+    if (activeAssetMediaTimer) {
+      window.clearTimeout(activeAssetMediaTimer);
+      activeAssetMediaTimer = null;
+    }
+    activeAssetMediaSequenceIndex = -1;
+    const player = activeAssetMediaElement;
+    const container = player?.parentElement;
+    if (player) {
+      if (player instanceof HTMLVideoElement) player.pause();
+      player.remove();
+    }
+    activeAssetMediaElement = null;
+    if (container) {
+      container.classList.remove('is-playing-asset-media', 'is-restoring-asset-image');
+      const staticImage = container.querySelector('img, .empty-state');
+      if (staticImage) {
+        staticImage.hidden = false;
+        staticImage.classList.remove('is-leaving-for-media', 'is-restoring');
+      }
     }
   }
 

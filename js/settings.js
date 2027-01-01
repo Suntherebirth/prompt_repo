@@ -495,6 +495,12 @@
   function setAssetImageOrientation(orientation, options = {}) {
     const previousOrientation = assetImageOrientation;
     assetImageOrientation = normalizeAssetImageOrientation(orientation);
+    const orientationLimit = getAssetVariantOrientation(activeAssetVariantId);
+    const switchedToProfile = !!orientationLimit && orientationLimit !== assetImageOrientation;
+    if (switchedToProfile) {
+      activeAssetVariantId = 'base';
+      resetAssetAnotherState();
+    }
     saveSettings();
     skipAssetDetailEnterAnimation = previousOrientation !== assetImageOrientation;
     renderAssetManagement();
@@ -502,23 +508,15 @@
     renderLibraryHeader();
     if (previousOrientation !== assetImageOrientation) animateAssetImageChange();
     if (options.notify) {
-      showToast(`에셋 이미지를 ${assetImageOrientation === 'landscape' ? '가로' : '세로'}로 표시합니다`);
+      const nextOrientationLabel = assetImageOrientation === 'landscape' ? '가로' : '세로';
+      showToast(switchedToProfile
+        ? `${nextOrientationLabel}로 전환했습니다. 프로필 사진을 표시합니다`
+        : `에셋 이미지를 ${nextOrientationLabel}로 표시합니다`);
     }
   }
 
   function toggleAssetImageOrientation() {
     const nextOrientation = assetImageOrientation === 'portrait' ? 'landscape' : 'portrait';
-    const orientationLimit = getAssetVariantOrientation(activeAssetVariantId);
-    if (orientationLimit && orientationLimit !== nextOrientation) {
-      const button = document.getElementById('workspace-mode-toggle');
-      if (button) {
-        button.classList.remove('workspace-mode-toggle-rejected');
-        void button.offsetWidth;
-        button.classList.add('workspace-mode-toggle-rejected');
-      }
-      showToast(`${getAssetConceptOrientationLabel(orientationLimit)} 컨셉입니다. 방향을 바꾸려면 다른 컨셉을 선택하세요`);
-      return;
-    }
     setAssetImageOrientation(nextOrientation, { notify: true });
   }
 

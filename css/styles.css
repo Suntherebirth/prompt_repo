@@ -465,25 +465,6 @@
       animation: none;
     }
 
-    .workspace-mode-toggle-rejected {
-      animation: workspace-mode-rejected 280ms ease-out;
-    }
-
-    @keyframes workspace-mode-rejected {
-      20%, 60% { transform: translateX(-4px); }
-      40%, 80% { transform: translateX(4px); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .workspace-mode-toggle-rejected {
-        animation-name: workspace-mode-rejected-flash;
-      }
-    }
-
-    @keyframes workspace-mode-rejected-flash {
-      40% { opacity: 0.6; }
-    }
-
     .header-right {
       margin-left: auto;
       display: flex;
@@ -1514,6 +1495,34 @@
       color: #E7EDF7;
       font-size: 0.9rem;
       font-weight: 800;
+      width: 100%;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      cursor: pointer;
+      justify-content: space-between;
+      transition: border-color .18s ease, background-color .18s ease;
+    }
+
+    .asset-management-detail-variations-title:hover,
+    .asset-management-detail-variations-title:focus-visible {
+      border-color: rgba(110, 213, 195, 0.38);
+      background: rgba(110, 213, 195, 0.08);
+      outline: none;
+    }
+
+    .asset-management-detail-variations-chevron {
+      width: 7px;
+      height: 7px;
+      border-right: 2px solid #8FDCCE;
+      border-bottom: 2px solid #8FDCCE;
+      transform: rotate(45deg) translateY(-2px);
+      transition: transform .2s ease;
+    }
+
+    .asset-management-detail-variations-title[aria-expanded="true"] .asset-management-detail-variations-chevron {
+      transform: rotate(225deg) translate(-1px, -1px);
     }
 
     .asset-management-detail-variation-actions {
@@ -1522,6 +1531,10 @@
       gap: 6px;
       flex-wrap: nowrap;
       min-width: 0;
+    }
+
+    .asset-management-detail-variation-actions[hidden] {
+      display: none;
     }
 
     .asset-management-detail-add {
@@ -1538,17 +1551,15 @@
 
     .asset-management-detail-variations-header {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      align-items: stretch;
+      flex-direction: column;
       gap: 14px;
       margin-bottom: 18px;
       flex-wrap: nowrap;
     }
 
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variations-header {
-      align-items: center;
-      flex-direction: row;
-      gap: 6px;
+      gap: 10px;
     }
 
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variation-actions {
@@ -1937,6 +1948,9 @@
     }
 
     .asset-management-view[data-image-orientation="landscape"] .asset-management-variation-grid {
+      width: 100%;
+      max-width: 360px;
+      margin-inline: auto;
       grid-template-columns: 1fr;
       gap: 16px;
     }
