@@ -422,13 +422,6 @@
       </button>
       <section class="asset-settings-group" aria-labelledby="asset-settings-asset-title">
         <h3 id="asset-settings-asset-title">에셋</h3>
-        <label class="asset-settings-row asset-settings-title-row" for="asset-workspace-title-input">
-          <span class="asset-settings-copy">
-            <strong>탭 이름</strong>
-            <span>비워 두면 에셋 관리로 표시합니다.</span>
-          </span>
-          <input id="asset-workspace-title-input" class="asset-settings-title-input" type="text" maxlength="20" placeholder="에셋 관리" onchange="setAssetWorkspaceTitle(this.value)" />
-        </label>
         <button class="asset-settings-row asset-settings-switch-row" type="button" onclick="openAssetPromptAddModal()">
           <span class="asset-settings-copy">
             <strong>새 에셋 추가</strong>
@@ -497,6 +490,16 @@
             <button class="settings-level-btn" type="button" data-asset-playback-mode="random" onclick="setAssetMediaPlaybackMode('random', { notify: true })">랜덤 반복</button>
           </div>
         </div>
+      </section>
+      <section class="asset-settings-group asset-settings-page-title" aria-labelledby="asset-settings-page-title-heading">
+        <h3 id="asset-settings-page-title-heading">페이지 표시</h3>
+        <label class="asset-settings-row asset-settings-title-row" for="asset-workspace-title-input">
+          <span class="asset-settings-copy">
+            <strong>탭 이름</strong>
+            <span>비워 두면 에셋 관리로 표시합니다.</span>
+          </span>
+          <input id="asset-workspace-title-input" class="asset-settings-title-input" type="text" maxlength="20" placeholder="에셋 관리" onchange="setAssetWorkspaceTitle(this.value)" />
+        </label>
       </section>
       <button class="asset-settings-back" type="button" onclick="moveToPromptWorkspace()">프롬프트 저장소로 이동</button>
     </div>

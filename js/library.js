@@ -2114,8 +2114,8 @@
       conceptCount: concepts.length,
       anotherCount: 0,
       mediaCount: 0,
-      irpTotal: prompt ? 1 : 0,
-      irpFilled: prompt?.iconIrp ? 1 : 0,
+      irpTotal: prompt ? 2 : 0,
+      irpFilled: prompt ? Number(!!prompt.iconIrp) + Number(!!prompt.detailImageIrp) : 0,
     };
     concepts.forEach(({ item }) => {
       const anothers = Array.isArray(item.another) ? item.another : [];
@@ -2423,6 +2423,14 @@
             ${renderAssetManagerButton({ action: 'set-detail-image', promptId: prompt.id, icon: 'image', label: hasDetailImage ? '변경' : '등록' })}
             ${hasDetailImage ? renderAssetManagerButton({ action: 'delete-detail-image', promptId: prompt.id, icon: 'trash', label: '삭제', tone: 'danger' }) : ''}
           </div>
+          ${renderAssetIrpControl({
+            promptId: prompt.id,
+            kind: 'detail-image',
+            label: '상세 이미지 IRP',
+            scope: '모든 에셋 공유',
+            value: prompt.detailImageIrp,
+            placeholder: '모든 상세 이미지를 같은 구도와 분위기로 만들기 위한 프롬프트',
+          })}
         </div>
         ${renderAssetIrpControl({
           promptId: prompt.id,
@@ -2811,6 +2819,8 @@
         const kind = input.dataset.assetIrp;
         if (kind === 'icon') {
           synchronizeGlobalIconIrp(prompts, irp);
+        } else if (kind === 'detail-image') {
+          synchronizeGlobalDetailImageIrp(prompts, irp);
         } else if (kind === 'concept') {
           synchronizeAssetConceptIrp(prompts, variantId, irp);
         } else if (kind === 'another' && another) {

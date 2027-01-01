@@ -90,6 +90,7 @@
       detailImageId: isCore ? (previousPrompt?.detailImageId || '') : '',
       detailImageData: isCore ? (previousPrompt?.detailImageData || '') : '',
       detailImageName: isCore ? (previousPrompt?.detailImageName || '') : '',
+      detailImageIrp: isCore ? (previousPrompt?.detailImageIrp || '') : '',
       iconIrp: previousPrompt?.iconIrp || '',
     };
     if (pendingLandscapeImage || removedPromptImages.landscape) {

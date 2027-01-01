@@ -305,10 +305,19 @@
     });
   }
 
+  function synchronizeGlobalDetailImageIrp(promptList, irp) {
+    const nextIrp = String(irp || '').trim();
+    (Array.isArray(promptList) ? promptList : []).forEach(prompt => {
+      prompt.detailImageIrp = nextIrp;
+    });
+  }
+
   function synchronizeGlobalAssetIrps(promptList) {
     const list = Array.isArray(promptList) ? promptList : [];
     const iconIrp = list.find(prompt => String(prompt.iconIrp || '').trim())?.iconIrp || '';
     synchronizeGlobalIconIrp(list, iconIrp);
+    const detailImageIrp = list.find(prompt => String(prompt.detailImageIrp || '').trim())?.detailImageIrp || '';
+    synchronizeGlobalDetailImageIrp(list, detailImageIrp);
 
     const entries = getAssetConceptSlots(list);
     const conceptIrps = new Map();
@@ -398,6 +407,7 @@
       detailImageId: String(prompt.detailImageId || '').trim(),
       detailImageData: sanitizeLocalMediaUrl(prompt.detailImageData, 'image'),
       detailImageName: String(prompt.detailImageName || '').trim(),
+      detailImageIrp: String(prompt.detailImageIrp || '').trim(),
       iconIrp: String(prompt.iconIrp || '').trim(),
       irp: String(prompt.irp || '').trim(),
       variants: Array.isArray(prompt.variants)
@@ -437,6 +447,7 @@
       detailImageId: isCore ? (prompt.detailImageId || '') : '',
       detailImageData: isCore && !prompt.detailImageId && prompt.detailImageData ? prompt.detailImageData : '',
       detailImageName: isCore ? (prompt.detailImageName || '') : '',
+      detailImageIrp: isCore ? String(prompt.detailImageIrp || '').trim() : '',
       iconIrp: String(prompt.iconIrp || '').trim(),
       irp: String(prompt.irp || '').trim(),
       variants: Array.isArray(prompt.variants)
