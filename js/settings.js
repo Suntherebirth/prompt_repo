@@ -58,18 +58,46 @@
     const assetView = document.getElementById('asset-settings-view');
     if (!drawer || !trigger) return;
     const isAssetSettings = leftPanelTab === 'asset';
-    if (title) title.textContent = isAssetSettings ? '에셋 관리 설정' : '설정';
+    if (title) title.textContent = isAssetSettings ? `${getAssetWorkspaceTitle()} 설정` : '설정';
     if (workspaceView) workspaceView.hidden = isAssetSettings;
     if (assetView) assetView.hidden = !isAssetSettings;
     if (isAssetSettings && isSettingsDrawerOpen) {
       renderAssetSettingsEditSelect();
       renderAssetMediaPlaybackSettings();
+      renderAssetWorkspaceTitleSetting();
     }
     drawer.classList.toggle('is-asset-settings', isAssetSettings);
     drawer.classList.toggle('open', isSettingsDrawerOpen);
     trigger.classList.toggle('active', isSettingsDrawerOpen);
     trigger.setAttribute('aria-expanded', isSettingsDrawerOpen ? 'true' : 'false');
     trigger.title = isSettingsDrawerOpen ? '설정 닫기' : '설정 열기';
+  }
+
+  function normalizeAssetWorkspaceTitle(value) {
+    return String(value || '').trim().replace(/\s+/g, ' ').slice(0, 20);
+  }
+
+  function getAssetWorkspaceTitle() {
+    return assetWorkspaceTitle || '에셋 관리';
+  }
+
+  function renderAssetWorkspaceTitleSetting() {
+    const input = document.getElementById('asset-workspace-title-input');
+    if (input && document.activeElement !== input) input.value = assetWorkspaceTitle;
+  }
+
+  function setAssetWorkspaceTitle(value, options = {}) {
+    assetWorkspaceTitle = normalizeAssetWorkspaceTitle(value);
+    renderAssetWorkspaceTitleSetting();
+    saveSettings();
+    renderLibraryHeader();
+    const title = document.getElementById('settings-drawer-title');
+    if (title && leftPanelTab === 'asset') title.textContent = `${getAssetWorkspaceTitle()} 설정`;
+    const assetView = document.getElementById('asset-management-view');
+    if (assetView) assetView.setAttribute('aria-label', getAssetWorkspaceTitle());
+    if (options.notify) {
+      showToast(assetWorkspaceTitle ? `탭 이름을 "${assetWorkspaceTitle}"(으)로 변경했습니다` : '탭 이름을 에셋 관리로 되돌렸습니다');
+    }
   }
 
   function normalizeTapComposeMode(value) {
@@ -456,7 +484,7 @@
   }
 
   function normalizeAssetMediaPlaybackMode(mode) {
-    if (mode === 'repeat' || mode === 'sequence') return mode;
+    if (mode === 'repeat' || mode === 'sequence' || mode === 'random') return mode;
     return 'single';
   }
 
@@ -468,12 +496,26 @@
       if (activeAssetMediaElement instanceof HTMLVideoElement) {
         activeAssetMediaElement.loop = assetMediaPlaybackMode === 'repeat';
       }
+      if (leftPanelTab === 'asset' && isAssetGridMediaPlaybackEnabled) {
+        stopAssetGridMediaPlayback();
+        stopAssetDetailMediaPlayback();
+        if (activeAssetPromptId) {
+          syncAssetDetailMediaPlayback(
+            prompts.find(prompt => String(prompt.id) === String(activeAssetPromptId)),
+            document.querySelector('.asset-management-detail-image'),
+          );
+        } else {
+          syncAssetGridMediaPlayback();
+        }
+      }
     }
     renderAssetMediaPlaybackSettings();
     saveSettings();
     if (options.notify) {
       showToast(assetMediaPlaybackMode === 'sequence'
         ? '미디어를 순서대로 반복 재생합니다'
+        : assetMediaPlaybackMode === 'random'
+          ? '미디어를 랜덤으로 반복 재생합니다'
         : assetMediaPlaybackMode === 'repeat'
           ? '현재 미디어를 반복 재생합니다'
           : '기본 재생으로 표시합니다');

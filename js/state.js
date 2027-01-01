@@ -93,9 +93,11 @@
   let isExportMetadataSanitizationEnabled = true;
   let assetGridColumns = 5;
   let assetImageOrientation = 'portrait';
+  let assetWorkspaceTitle = '';
   let activeAssetPromptId = null;
   let activeAssetVariantId = 'base';
   let activeAssetAnotherId = '';
+  let isAssetDetailImageActive = false;
   let editingAssetAnotherPromptId = null;
   let editingAssetAnotherVariantId = null;
   let editingAssetAnotherId = null;

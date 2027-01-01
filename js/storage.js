@@ -265,6 +265,7 @@
       isExportMetadataSanitizationEnabled,
       assetGridColumns,
       assetImageOrientation,
+      assetWorkspaceTitle,
       showMissingAssetVersions,
       includeRestrictedAssetConcepts,
       isAssetGridMediaPlaybackEnabled,
@@ -307,6 +308,7 @@
       ?? localStorage.getItem(EXPORT_METADATA_SANITIZATION_KEY) !== '0';
     setAssetGridColumns(storedSettings?.assetGridColumns ?? 5);
     setAssetImageOrientation(storedSettings?.assetImageOrientation ?? 'portrait');
+    setAssetWorkspaceTitle(storedSettings?.assetWorkspaceTitle ?? '');
     setShowMissingAssetVersions(storedSettings?.showMissingAssetVersions ?? false);
     setIncludeRestrictedAssetConcepts(storedSettings?.includeRestrictedAssetConcepts);
     setAssetGridMediaPlayback(storedSettings?.isAssetGridMediaPlaybackEnabled, { persist: false });

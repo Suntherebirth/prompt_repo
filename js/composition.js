@@ -87,6 +87,9 @@
       iconImageId: previousPrompt?.iconImageId || '',
       iconImageData: previousPrompt?.iconImageData || '',
       iconImageName: previousPrompt?.iconImageName || '',
+      detailImageId: isCore ? (previousPrompt?.detailImageId || '') : '',
+      detailImageData: isCore ? (previousPrompt?.detailImageData || '') : '',
+      detailImageName: isCore ? (previousPrompt?.detailImageName || '') : '',
       iconIrp: previousPrompt?.iconIrp || '',
     };
     if (pendingLandscapeImage || removedPromptImages.landscape) {
@@ -114,6 +117,7 @@
       const removedImageIds = [];
       if (previousImageId && previousImageId !== nextImageId) removedImageIds.push(previousImageId);
       if (previousPortraitImageId && previousPortraitImageId !== nextPortraitImageId) removedImageIds.push(previousPortraitImageId);
+      if (!isCore && previousPrompt?.detailImageId) removedImageIds.push(previousPrompt.detailImageId);
       for (const imageId of uniqueInOrder(removedImageIds)) {
         await deleteImageIfOrphaned(imageId);
       }
@@ -148,6 +152,7 @@
         removedPrompt?.imageId || '',
         removedPrompt?.portraitImageId || '',
         removedPrompt?.iconImageId || '',
+        removedPrompt?.detailImageId || '',
         ...(Array.isArray(removedPrompt?.variants)
           ? removedPrompt.variants.flatMap(variant => [
             variant.imageId,

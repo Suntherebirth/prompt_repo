@@ -35,6 +35,12 @@
           case 'delete-icon':
             deleteAssetIcon(promptId);
             break;
+          case 'set-detail-image':
+            chooseAssetDetailImage(promptId);
+            break;
+          case 'delete-detail-image':
+            deleteAssetDetailImage(promptId);
+            break;
         }
 
       });
@@ -122,6 +128,7 @@
   function resetAssetAnotherState() {
     stopAssetGridMediaPlayback();
     stopAssetDetailMediaPlayback();
+    isAssetDetailImageActive = false;
     activeAssetAnotherId = '';
     pendingAssetAnotherId = null;
     activeAssetTransitionText = '';
@@ -408,12 +415,14 @@
     }
 
     if (workspaceTitle) {
-      const nextTitle = isAssetTab ? '에셋 관리' : (isComboTab ? '커스텀 저장소' : '프롬프트 저장소');
+      const nextTitle = isAssetTab ? getAssetWorkspaceTitle() : (isComboTab ? '커스텀 저장소' : '프롬프트 저장소');
       const titleState = isAssetTab ? 'asset' : (isComboTab ? (isCustomComboMode ? 'custom-combo' : 'combo') : 'prompt');
       workspaceTitle.innerHTML = Array.from(nextTitle, (character) => (
         `<span class="workspace-title-char${character === ' ' ? ' workspace-title-space' : ''}" aria-hidden="true">${character === ' ' ? '&nbsp;' : esc(character)}</span>`
       )).join('');
-      workspaceTitle.setAttribute('aria-label', isAssetTab ? '에셋 관리 목록으로 이동' : (isComboTab ? '에셋 관리로 이동' : '커스텀 저장소로 이동'));
+      workspaceTitle.setAttribute('aria-label', isAssetTab
+        ? `${getAssetWorkspaceTitle()} 목록으로 이동`
+        : (isComboTab ? `${getAssetWorkspaceTitle()}(으)로 이동` : '커스텀 저장소로 이동'));
       if (workspaceTitle.dataset.workspaceState !== titleState) {
         workspaceTitle.dataset.workspaceState = titleState;
         workspaceTitle.classList.remove('workspace-title-btn-changing');
@@ -970,6 +979,10 @@
       const activeMediaOwner = activeAnother || activeVariant;
       const hasPlayableMedia = Array.isArray(activeMediaOwner?.media)
         && activeMediaOwner.media.length > 0;
+      const hasDetailImage = !!(activePrompt.detailImageId || activePrompt.detailImageData);
+      const detailImageSrc = activePrompt.detailImageData
+        || (activePrompt.detailImageId ? (promptImageUrlCache.get(activePrompt.detailImageId) || '') : '');
+      const displayedImageSrc = isAssetDetailImageActive ? detailImageSrc : imageSrc;
       const description = formatPromptDescriptionForDisplay(activePrompt.description);
       const tags = normalizePromptTags(activePrompt.tags);
       const promptVariations = [{ id: 'base', label: '프로필' }, ...(Array.isArray(activePrompt.variants) ? activePrompt.variants : [])]
@@ -1014,7 +1027,7 @@
         <div class="asset-management-detail">
           <div class="asset-management-detail-layout">
             <div class="asset-management-detail-main">
-              <button class="asset-management-detail-image preview-tag-image-card" type="button" data-prompt-id="${esc(activePrompt.id)}" ${imageSrc || hasPlayableMedia ? '' : 'disabled'}>
+              <button class="asset-management-detail-image preview-tag-image-card${isAssetDetailImageActive ? ' is-detail-image' : ''}" type="button" data-prompt-id="${esc(activePrompt.id)}" ${displayedImageSrc || hasPlayableMedia || isAssetDetailImageActive ? '' : 'disabled'}>
                 <span class="asset-another-confirm-overlay" id="asset-another-confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="asset-another-confirm-title">
                   <span class="asset-another-confirm-card">
                     <span class="asset-another-confirm-glyph" aria-hidden="true">?</span>
@@ -1023,9 +1036,11 @@
                     </span>
                   </span>
                 </span>
-                ${imageSrc
-                  ? `<img src="${imageSrc}" alt="${esc(activePrompt.content || activePrompt.imageName || '에셋 이미지')}" style="${getPromptImageCropStyle(activeImageItem, assetImageOrientation)}" />`
-                  : `<span class="empty-state image-empty">${hasStoredImage ? '이미지 로딩 중' : ''}</span>`}
+                ${displayedImageSrc
+                  ? `<img src="${displayedImageSrc}" alt="${esc(activePrompt.content || activePrompt.imageName || '에셋 이미지')}" ${isAssetDetailImageActive ? '' : `style="${getPromptImageCropStyle(activeImageItem, assetImageOrientation)}"`} />`
+                  : `<span class="empty-state image-empty">${isAssetDetailImageActive
+                    ? (hasDetailImage ? '이미지 로딩 중' : '<span class="asset-management-detail-image-missing" aria-label="상세 이미지 없음">?</span>')
+                    : (hasStoredImage ? '이미지 로딩 중' : '')}</span>`}
               </button>
             </div>
             <div class="asset-management-detail-variations">
@@ -1059,7 +1074,7 @@
                 <div class="asset-management-detail-info">
                   <div class="asset-management-detail-icon is-empty" data-icon-prompt-id="${esc(activePrompt.id)}"></div>
                   <div class="asset-management-detail-info-content">
-                    <div class="asset-management-detail-name">${esc(activePrompt.content || '이름 없는 에셋')}</div>
+                    <button class="asset-management-detail-name" type="button" data-detail-image-toggle aria-pressed="${isAssetDetailImageActive}">${esc(activePrompt.content || '이름 없는 에셋')}</button>
                     ${description ? `<div class="asset-management-detail-description">${esc(description)}</div>` : ''}
                     ${tags.length
                       ? `<div class="asset-management-detail-tags">${tags.map(tag => `<button class="asset-management-detail-tag" type="button" data-asset-tag="${esc(tag)}">${esc(tag)}</button>`).join('')}</div>`
@@ -1072,7 +1087,7 @@
               <div class="asset-management-detail-info asset-management-detail-info--landscape">
                 <div class="asset-management-detail-icon is-empty" data-icon-prompt-id="${esc(activePrompt.id)}"></div>
                 <div class="asset-management-detail-info-content">
-                  <div class="asset-management-detail-name">${esc(activePrompt.content || '이름 없는 에셋')}</div>
+                  <button class="asset-management-detail-name" type="button" data-detail-image-toggle aria-pressed="${isAssetDetailImageActive}">${esc(activePrompt.content || '이름 없는 에셋')}</button>
                   ${description ? `<div class="asset-management-detail-description">${esc(description)}</div>` : ''}
                   ${tags.length
                     ? `<div class="asset-management-detail-tags">${tags.map(tag => `<button class="asset-management-detail-tag" type="button" data-asset-tag="${esc(tag)}">${esc(tag)}</button>`).join('')}</div>`
@@ -1103,11 +1118,18 @@
         view.classList.add('asset-detail-entering');
       }
       view.querySelector('.asset-management-detail-back')?.addEventListener('click', closeAssetPromptDetail);
+      view.querySelectorAll('[data-detail-image-toggle]').forEach(button => {
+        button.addEventListener('click', () => {
+          stopAssetDetailMediaPlayback();
+          isAssetDetailImageActive = !isAssetDetailImageActive;
+          renderAssetManagement();
+        });
+      });
       const variationActionsToggle = view.querySelector('.asset-management-detail-variations-title');
       variationActionsToggle?.addEventListener('click', () => {
         const isExpanded = variationActionsToggle.getAttribute('aria-expanded') === 'true';
         variationActionsToggle.setAttribute('aria-expanded', String(!isExpanded));
-        const actions = document.getElementById(variationActionsToggle.getAttribute('aria-controls'));
+        const actions = view.querySelector(`#${variationActionsToggle.getAttribute('aria-controls')}`);
         if (actions) actions.hidden = isExpanded;
       });
       view.querySelector('[data-asset-action="add-variant"]')?.addEventListener('click', event => {
@@ -1122,9 +1144,10 @@
       });
       view.querySelector('.asset-management-detail-image')?.addEventListener('click', event => {
         if (isAssetDetailGestureTap(event.currentTarget)) return;
+        if (isAssetDetailImageActive) return;
         playRandomAssetPromptMedia(activePrompt, event.currentTarget);
       });
-      if (isAssetGridMediaPlaybackEnabled && hasPlayableMedia) {
+      if (isAssetGridMediaPlaybackEnabled && hasPlayableMedia && !isAssetDetailImageActive) {
         syncAssetDetailMediaPlayback(activePrompt, view.querySelector('.asset-management-detail-image'));
       }
       bindAssetDetailImageZoom(view.querySelector('.asset-management-detail-image'));
@@ -1180,6 +1203,11 @@
       if (hasStoredImage && !imageSrc) {
         loadAssetImageItem(activeImageItem, assetImageOrientation).then(() => {
           if (activeAssetPromptId === activePrompt.id) renderAssetManagement();
+        });
+      }
+      if (isAssetDetailImageActive && activePrompt.detailImageId && !detailImageSrc) {
+        getPromptImageObjectUrl(activePrompt.detailImageId).then(() => {
+          if (activeAssetPromptId === activePrompt.id && isAssetDetailImageActive) renderAssetManagement();
         });
       }
       getAssetConceptAnotherItems(activePrompt, activeAssetVariantId).forEach(item => {
@@ -1441,6 +1469,15 @@
     startAssetGridCardMedia(card, { previous: current?.element || null });
   }
 
+  function getAssetMediaNextIndex(length, currentIndex, playbackMode = assetMediaPlaybackMode) {
+    if (length <= 1) return 0;
+    if (playbackMode === 'random') {
+      const offset = 1 + Math.floor(Math.random() * (length - 1));
+      return (currentIndex + offset) % length;
+    }
+    return (currentIndex + 1) % length;
+  }
+
   async function startAssetGridCardMedia(card, options = {}) {
     const previous = options.previous || null;
     if (!card || (activeAssetGridMediaPlayers.has(card) && !previous)) return;
@@ -1458,7 +1495,7 @@
     assetGridMediaTokens.set(card, token);
     const index = (assetGridMediaIndexes.get(prompt.id) || 0) % media.length;
     const entry = media[index];
-    const nextIndex = (index + 1) % media.length;
+    const nextIndex = getAssetMediaNextIndex(media.length, index);
     const src = entry.data || (entry.mediaId ? await getPromptImageObjectUrl(entry.mediaId) : '');
     if (token !== assetGridMediaTokens.get(card)) return;
     if (!src || !card.isConnected || !isAssetGridMediaPlaybackEnabled || activeAssetPromptId || leftPanelTab !== 'asset') return abort();
@@ -1584,6 +1621,8 @@
 
   function openAssetPromptDetail(promptId, sourceRect = null) {
     stopAssetGridMediaPlayback();
+    stopAssetDetailMediaPlayback();
+    isAssetDetailImageActive = false;
     const nextPromptId = String(promptId || '');
     if (!assetConceptAllowsPrompt(getAssetVariantScope(activeAssetVariantId), nextPromptId)) {
       activeAssetVariantId = 'base';
@@ -2329,6 +2368,7 @@
     const name = prompt.content || '이름 없는 에셋';
     const description = formatPromptDescriptionForDisplay(prompt.description);
     const hasIcon = !!(prompt.iconImageId || prompt.iconImageData);
+    const hasDetailImage = !!(prompt.detailImageId || prompt.detailImageData);
     const previousStripScroll = main.dataset.promptId === String(prompt.id)
       ? (main.querySelector('.asset-manager-concept-strip')?.scrollLeft || 0)
       : 0;
@@ -2340,6 +2380,14 @@
         placeholder: `<span class="asset-manager-thumb-placeholder">${ASSET_MANAGER_ICONS.image}</span>`,
       })
       : `<span class="asset-manager-hero-icon-empty">${ASSET_MANAGER_ICONS.plus}<em>아이콘 등록</em></span>`;
+    const detailImageContent = hasDetailImage
+      ? renderAssetManagerImage({
+        data: prompt.detailImageData,
+        imageId: prompt.detailImageId,
+        alt: `${name} 상세 이미지`,
+        placeholder: '<span class="asset-manager-detail-image-placeholder is-loading">?</span>',
+      })
+      : '<span class="asset-manager-detail-image-placeholder" aria-label="상세 이미지 없음">?</span>';
 
     main.dataset.promptId = String(prompt.id);
     main.innerHTML = `
@@ -2361,6 +2409,19 @@
           <div class="asset-manager-hero-actions">
             ${renderAssetManagerButton({ action: 'set-icon', promptId: prompt.id, icon: 'image', label: hasIcon ? '아이콘 변경' : '아이콘 등록' })}
             ${hasIcon ? renderAssetManagerButton({ action: 'delete-icon', promptId: prompt.id, icon: 'trash', label: '아이콘 삭제', tone: 'danger' }) : ''}
+          </div>
+        </div>
+        <div class="asset-manager-detail-image-setting">
+          <button class="asset-manager-detail-image-slot${hasDetailImage ? '' : ' is-empty'}" type="button" data-manager-detail-image-open aria-label="${hasDetailImage ? `${esc(name)} 상세 이미지 크게 보기` : `${esc(name)} 상세 이미지 등록`}">
+            ${detailImageContent}
+          </button>
+          <div class="asset-manager-detail-image-copy">
+            <strong>상세 이미지</strong>
+            <span>16:9</span>
+          </div>
+          <div class="asset-manager-detail-image-actions">
+            ${renderAssetManagerButton({ action: 'set-detail-image', promptId: prompt.id, icon: 'image', label: hasDetailImage ? '변경' : '등록' })}
+            ${hasDetailImage ? renderAssetManagerButton({ action: 'delete-detail-image', promptId: prompt.id, icon: 'trash', label: '삭제', tone: 'danger' }) : ''}
           </div>
         </div>
         ${renderAssetIrpControl({
@@ -2388,6 +2449,7 @@
     const strip = main.querySelector('.asset-manager-concept-strip');
     if (strip) strip.scrollLeft = previousStripScroll;
     main.querySelector('[data-manager-icon-open]')?.addEventListener('click', () => openAssetManagerIcon(prompt));
+    main.querySelector('[data-manager-detail-image-open]')?.addEventListener('click', () => openAssetManagerDetailImage(prompt));
     main.querySelectorAll('.asset-manager-concept-tab').forEach(tab => {
       tab.addEventListener('click', () => selectAssetManagerConcept(prompt, tab.dataset.managerVariantId));
     });
@@ -2489,6 +2551,25 @@
         src,
         imageId: prompt.iconImageId || '',
         alt: `${prompt.content || '에셋'} 아이콘`,
+        mimeType: 'image/*',
+        autoPlay: false,
+        transition: null,
+      }],
+      index: 0,
+    });
+  }
+
+  async function openAssetManagerDetailImage(prompt) {
+    const src = prompt.detailImageData || (prompt.detailImageId ? await getPromptImageObjectUrl(prompt.detailImageId) : '');
+    if (!src) {
+      chooseAssetDetailImage(prompt.id);
+      return;
+    }
+    openImageViewer({
+      gallery: [{
+        src,
+        imageId: prompt.detailImageId || '',
+        alt: `${prompt.content || '에셋'} 상세 이미지`,
         mimeType: 'image/*',
         autoPlay: false,
         transition: null,
@@ -2906,6 +2987,48 @@
     input.click();
   }
 
+  function chooseAssetDetailImage(promptId) {
+    let input = document.getElementById('asset-manager-detail-image-file');
+    if (!input) {
+      input = document.createElement('input');
+      input.id = 'asset-manager-detail-image-file';
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.hidden = true;
+      document.body.appendChild(input);
+    }
+    input.value = '';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('이미지 파일을 선택하세요');
+        return;
+      }
+      const prompt = prompts.find(item => String(item.id) === String(promptId));
+      if (!prompt || !isSubCategoryCoreEnabled(prompt.mainCategory, prompt.subCategory)) return;
+      const previousId = prompt.detailImageId || '';
+      try {
+        const detailImageId = await saveImageBlobRecord({
+          blob: file,
+          mimeType: file.type,
+          fileName: file.name,
+        });
+        prompt.detailImageId = detailImageId;
+        prompt.detailImageData = '';
+        prompt.detailImageName = file.name;
+        save();
+        if (previousId && previousId !== detailImageId) await deleteImageIfOrphaned(previousId);
+        render();
+        renderAssetMediaManagerList();
+        showToast('상세 이미지를 저장했습니다');
+      } catch {
+        showToast('상세 이미지 저장 중 오류가 발생했습니다');
+      }
+    };
+    input.click();
+  }
+
   // 비어 있는(?) 자리의 IRP를 "에셋 이름, IRP" 형태로 복사한다. IRP는 같은 이름의 컨셉·어나더끼리 공유된다.
   function getAssetSlotIrp(prompt, variantId, anotherId = '') {
     if (anotherId) {
@@ -3060,6 +3183,21 @@
     render();
     renderAssetMediaManagerList();
     showToast('아이콘을 삭제했습니다');
+  }
+
+  async function deleteAssetDetailImage(promptId) {
+    const prompt = prompts.find(item => String(item.id) === String(promptId));
+    if (!prompt?.detailImageId && !prompt?.detailImageData) return;
+    if (!confirm('이 에셋 상세 이미지를 삭제하시겠습니까?')) return;
+    const previousId = prompt.detailImageId || '';
+    prompt.detailImageId = '';
+    prompt.detailImageData = '';
+    prompt.detailImageName = '';
+    save();
+    if (previousId) await deleteImageIfOrphaned(previousId);
+    render();
+    renderAssetMediaManagerList();
+    showToast('상세 이미지를 삭제했습니다');
   }
 
   async function deleteAssetVariant(promptId, variantId) {
@@ -3385,7 +3523,7 @@
       player.controls = false;
       player.loop = assetMediaPlaybackMode === 'repeat';
       player.addEventListener('ended', () => {
-        if (assetMediaPlaybackMode === 'sequence') {
+        if (assetMediaPlaybackMode === 'sequence' || assetMediaPlaybackMode === 'random') {
           playRandomAssetPromptMedia(prompt, container);
         } else {
           restoreAssetPromptImage(container, player, key);
@@ -3420,7 +3558,7 @@
         player.muted = true;
         player.play().catch(() => restoreAssetPromptImage(container, player, key));
       });
-    } else if (assetMediaPlaybackMode === 'sequence') {
+    } else if (assetMediaPlaybackMode === 'sequence' || assetMediaPlaybackMode === 'random') {
       activeAssetMediaTimer = window.setTimeout(() => playRandomAssetPromptMedia(prompt, container), 5000);
     } else if (assetMediaPlaybackMode === 'single') {
       activeAssetMediaTimer = window.setTimeout(() => restoreAssetPromptImage(container, player, key), 5000);
@@ -3428,9 +3566,14 @@
   }
 
   function syncAssetDetailMediaPlayback(prompt, container) {
-    if (!isAssetGridMediaPlaybackEnabled || !activeAssetPromptId || !prompt || !container) return;
+    if (!isAssetGridMediaPlaybackEnabled
+      || isAssetDetailImageActive
+      || !activeAssetPromptId
+      || !prompt
+      || !container) return;
     window.requestAnimationFrame(() => {
       if (!isAssetGridMediaPlaybackEnabled
+        || isAssetDetailImageActive
         || !container.isConnected
         || String(activeAssetPromptId) !== String(prompt.id)
         || container.classList.contains('is-playing-asset-media')) return;

@@ -176,6 +176,7 @@
       if (item?.imageId) ids.add(item.imageId);
       if (item?.portraitImageId) ids.add(item.portraitImageId);
       if (item?.iconImageId) ids.add(item.iconImageId);
+      if (item?.detailImageId) ids.add(item.detailImageId);
       (Array.isArray(item?.media) ? item.media : []).forEach((media) => {
         if (media?.mediaId) ids.add(media.mediaId);
       });

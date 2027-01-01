@@ -1449,10 +1449,24 @@
     }
 
     .asset-management-detail-name {
+      padding: 0;
+      border: 0;
+      background: transparent;
       color: #EEF3FA;
       font-size: 1rem;
       font-weight: 800;
       line-height: 1.4;
+      text-align: inherit;
+      cursor: pointer;
+      transition: color .16s ease, text-shadow .16s ease;
+    }
+
+    .asset-management-detail-name:hover,
+    .asset-management-detail-name:focus-visible,
+    .asset-management-detail-name[aria-pressed="true"] {
+      color: #A6E9DF;
+      text-shadow: 0 0 16px rgba(110, 213, 195, 0.2);
+      outline: none;
     }
 
     .asset-management-detail-description {
@@ -1534,6 +1548,10 @@
     }
 
     .asset-management-detail-variation-actions[hidden] {
+      display: none;
+    }
+
+    .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-variation-actions[hidden] {
       display: none;
     }
 
@@ -1997,6 +2015,27 @@
       height: auto;
       max-height: none;
       aspect-ratio: 4 / 3;
+    }
+
+    .asset-management-view .asset-management-detail-image.is-detail-image {
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+      max-height: none;
+      aspect-ratio: 16 / 9;
+    }
+
+    .asset-management-detail-image.is-detail-image > img,
+    .asset-management-detail-image.is-detail-image > .empty-state {
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+    }
+
+    .asset-management-detail-image-missing {
+      color: #8D99AD;
+      font-size: clamp(2.8rem, 8vw, 6rem);
+      font-weight: 900;
+      line-height: 1;
     }
 
     .asset-management-view[data-image-orientation="landscape"] .asset-management-detail-info {
@@ -7832,6 +7871,29 @@
       border-top: 1px solid #2A3140;
     }
 
+    .asset-settings-title-row {
+      grid-template-columns: minmax(0, 1fr) minmax(140px, 180px);
+      align-items: center;
+      gap: 12px;
+    }
+
+    .asset-settings-title-input {
+      width: 100%;
+      min-height: 36px;
+      padding: 0 10px;
+      border: 1px solid #3A465A;
+      border-radius: 8px;
+      background: #0F1117;
+      color: #E7EDF7;
+      font: inherit;
+      outline: none;
+    }
+
+    .asset-settings-title-input:focus {
+      border-color: #6ED5C3;
+      box-shadow: 0 0 0 2px rgba(110, 213, 195, 0.12);
+    }
+
     .asset-settings-copy {
       display: grid;
       gap: 4px;
@@ -8131,6 +8193,7 @@
     .asset-manager-avatar img,
     .asset-manager-thumb img,
     .asset-manager-hero-icon img,
+    .asset-manager-detail-image-slot img,
     .asset-manager-media-preview img {
       display: block;
       width: 100%;
@@ -8294,6 +8357,62 @@
       display: flex;
       flex-direction: column;
       align-self: flex-start;
+      gap: 8px;
+    }
+
+    .asset-manager-detail-image-setting {
+      display: grid;
+      grid-template-columns: minmax(180px, 320px) minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 14px;
+      padding-top: 16px;
+      border-top: 1px solid #293140;
+    }
+
+    .asset-manager-detail-image-slot {
+      display: flex;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid rgba(110, 213, 195, 0.35);
+      border-radius: 12px;
+      background: #11151C;
+      cursor: zoom-in;
+    }
+
+    .asset-manager-detail-image-slot.is-empty {
+      border-style: dashed;
+      cursor: pointer;
+    }
+
+    .asset-manager-detail-image-placeholder {
+      color: #8D99AD;
+      font-size: 2.5rem;
+      font-weight: 900;
+    }
+
+    .asset-manager-detail-image-copy {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .asset-manager-detail-image-copy strong {
+      color: #E7EDF7;
+      font-size: 0.9rem;
+    }
+
+    .asset-manager-detail-image-copy span {
+      color: #8D99AD;
+      font-size: 0.76rem;
+    }
+
+    .asset-manager-detail-image-actions {
+      display: flex;
       gap: 8px;
     }
 
@@ -8905,6 +9024,14 @@
       .asset-manager-hero-actions {
         flex-direction: row;
         width: 100%;
+      }
+
+      .asset-manager-detail-image-setting {
+        grid-template-columns: minmax(180px, 1fr) auto;
+      }
+
+      .asset-manager-detail-image-slot {
+        grid-column: 1 / -1;
       }
 
       .asset-manager-concept-head {

@@ -395,6 +395,9 @@
       iconImageId: String(prompt.iconImageId || '').trim(),
       iconImageData: sanitizeLocalMediaUrl(prompt.iconImageData, 'image'),
       iconImageName: String(prompt.iconImageName || '').trim(),
+      detailImageId: String(prompt.detailImageId || '').trim(),
+      detailImageData: sanitizeLocalMediaUrl(prompt.detailImageData, 'image'),
+      detailImageName: String(prompt.detailImageName || '').trim(),
       iconIrp: String(prompt.iconIrp || '').trim(),
       irp: String(prompt.irp || '').trim(),
       variants: Array.isArray(prompt.variants)
@@ -431,6 +434,9 @@
       iconImageId: prompt.iconImageId || '',
       iconImageData: !prompt.iconImageId && prompt.iconImageData ? prompt.iconImageData : '',
       iconImageName: prompt.iconImageName || '',
+      detailImageId: isCore ? (prompt.detailImageId || '') : '',
+      detailImageData: isCore && !prompt.detailImageId && prompt.detailImageData ? prompt.detailImageData : '',
+      detailImageName: isCore ? (prompt.detailImageName || '') : '',
       iconIrp: String(prompt.iconIrp || '').trim(),
       irp: String(prompt.irp || '').trim(),
       variants: Array.isArray(prompt.variants)
