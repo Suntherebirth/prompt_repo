@@ -956,6 +956,90 @@
     imageCard.addEventListener('gestureend', event => event.preventDefault());
   }
 
+  function renderAssetProfile(prompt, tags) {
+    const description = String(prompt.description || '');
+    const [name = '', birthDate = '', height = '', weight = '', ...notes] = description
+      .split(description.includes('|') ? '|' : '_')
+      .map(part => part.trim());
+    const fields = [
+      ['name', '이름', formatDescriptionNamePart(name.replace(/_+/g, ' '))],
+      ['birth', '생년월일', formatDescriptionBirthPart(birthDate)],
+      ['height', '키', height],
+      ['weight', '몸무게', weight],
+    ];
+    const typedValue = value => `<span class="asset-profile-value" data-profile-value><span>${esc(value)}</span><span aria-hidden="true"></span></span>`;
+    const nickname = prompt.content || '이름 없는 에셋';
+    const note = notes.filter(Boolean).join(' | ');
+    return `
+      <section class="asset-detail-profile" aria-label="에셋 인물 정보">
+        <div class="asset-profile-portrait" data-profile-reveal data-profile-sequence="0">
+          <div class="asset-management-detail-icon is-empty" data-icon-prompt-id="${esc(prompt.id)}"></div>
+        </div>
+        <div class="asset-profile-alias" data-profile-reveal data-profile-sequence="1">
+          <button class="asset-management-detail-name" type="button" data-detail-image-toggle aria-pressed="true">${typedValue(nickname)}</button>
+        </div>
+        ${fields.map(([key, label, value], index) => `
+          <div class="asset-profile-field asset-profile-field--${key}" data-profile-reveal data-profile-sequence="${index + 2}">
+            <span class="asset-profile-label">${label}</span>
+            <div class="asset-profile-field-value">${typedValue(value || '미등록')}</div>
+          </div>
+        `).join('')}
+        ${note || tags.length ? `<div class="asset-profile-footer">
+          ${note ? `<div class="asset-management-detail-description">${esc(note)}</div>` : ''}
+          ${tags.length ? `<div class="asset-management-detail-tags">${tags.map(tag => `<button class="asset-management-detail-tag" type="button" data-asset-tag="${esc(tag)}">${esc(tag)}</button>`).join('')}</div>` : ''}
+        </div>` : ''}
+      </section>
+    `;
+  }
+
+  function animateAssetProfileTyping(profile, startedAt) {
+    if (!profile || !startedAt || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    profile.classList.add('is-revealing');
+    const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('ko') : null;
+    const revealItems = Array.from(profile.querySelectorAll('[data-profile-reveal]'));
+    revealItems.forEach(item => {
+      item.style.setProperty('--profile-reveal-delay', `${Number(item.dataset.profileSequence) * 90}ms`);
+    });
+    let start = 210;
+    const fields = Array.from(profile.querySelectorAll('[data-profile-value]'), (value, valueIndex) => {
+      const [full, partial] = value.children;
+      const text = full.textContent;
+      const letters = segmenter
+        ? Array.from(segmenter.segment(text), part => part.segment)
+        : Array.from(text);
+      const duration = Math.min(valueIndex === 0 ? 520 : 430, Math.max(180, letters.length * 32));
+      const field = { value, partial, letters, start, duration, count: -1 };
+      start += duration + 110;
+      return field;
+    });
+    const frame = now => {
+      if (!profile.isConnected) return;
+      const elapsed = now - startedAt;
+      let typing = false;
+      for (const field of fields) {
+        const progress = (elapsed - field.start) / field.duration;
+        if (progress >= 1) {
+          field.value.classList.remove('is-pending', 'is-typing');
+          continue;
+        }
+        typing = true;
+        field.value.classList.toggle('is-pending', progress < 0);
+        field.value.classList.toggle('is-typing', progress >= 0);
+        const count = progress < 0 ? 0 : Math.floor(progress * field.letters.length) + 1;
+        if (count !== field.count) {
+          field.partial.textContent = field.letters.slice(0, count).join('');
+          field.count = count;
+        }
+      }
+      if (typing) {
+        requestAnimationFrame(frame);
+      } else {
+        profile.classList.remove('is-revealing');
+      }
+    };
+    frame(performance.now());
+  }
+
   function renderAssetManagement() {
     const view = document.getElementById('asset-management-view');
     if (!view || leftPanelTab !== 'asset') return;
@@ -964,8 +1048,11 @@
     const activePrompt = activeAssetPromptId
       ? prompts.find(prompt => String(prompt.id) === String(activeAssetPromptId))
       : null;
+    if (!activePrompt || !isAssetDetailImageActive) delete view.dataset.profileTypingStarted;
 
     if (activePrompt) {
+      const restoreDetailToggleFocus = view.contains(document.activeElement)
+        && document.activeElement.matches('[data-detail-image-toggle]');
       renderLibraryHeader();
       const detailVariantId = findAssetVariantForPrompt(activePrompt, activeAssetVariantId)?.id || activeAssetVariantId;
       const activeVariant = getAssetPromptVariant(activePrompt);
@@ -1025,7 +1112,7 @@
         });
       view.innerHTML = `
         <div class="asset-management-detail">
-          <div class="asset-management-detail-layout">
+          <div class="asset-management-detail-layout${isAssetDetailImageActive ? ' is-profile-layout' : ''}">
             <div class="asset-management-detail-main">
               <button class="asset-management-detail-image preview-tag-image-card${isAssetDetailImageActive ? ' is-detail-image' : ''}" type="button" data-prompt-id="${esc(activePrompt.id)}" ${displayedImageSrc || hasPlayableMedia || isAssetDetailImageActive ? '' : 'disabled'}>
                 <span class="asset-another-confirm-overlay" id="asset-another-confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="asset-another-confirm-title">
@@ -1044,6 +1131,7 @@
               </button>
             </div>
             <div class="asset-management-detail-variations">
+              ${isAssetDetailImageActive ? renderAssetProfile(activePrompt, tags) : ''}
               <div class="asset-management-detail-variations-header">
                 <button class="asset-management-detail-variations-title" type="button" aria-expanded="false" aria-controls="asset-management-detail-variation-actions">
                   <span>컨셉</span>
@@ -1070,7 +1158,7 @@
                   </button>
                 `).join('')}
               </div>
-              ${assetImageOrientation === 'portrait' ? `
+              ${assetImageOrientation === 'portrait' && !isAssetDetailImageActive ? `
                 <div class="asset-management-detail-info">
                   <div class="asset-management-detail-icon is-empty" data-icon-prompt-id="${esc(activePrompt.id)}"></div>
                   <div class="asset-management-detail-info-content">
@@ -1083,7 +1171,7 @@
                 </div>
               ` : ''}
             </div>
-            ${assetImageOrientation === 'landscape' ? `
+            ${assetImageOrientation === 'landscape' && !isAssetDetailImageActive ? `
               <div class="asset-management-detail-info asset-management-detail-info--landscape">
                 <div class="asset-management-detail-icon is-empty" data-icon-prompt-id="${esc(activePrompt.id)}"></div>
                 <div class="asset-management-detail-info-content">
@@ -1118,13 +1206,15 @@
         view.classList.add('asset-detail-entering');
       }
       view.querySelector('.asset-management-detail-back')?.addEventListener('click', closeAssetPromptDetail);
-      view.querySelectorAll('[data-detail-image-toggle]').forEach(button => {
-        button.addEventListener('click', () => {
-          stopAssetDetailMediaPlayback();
-          isAssetDetailImageActive = !isAssetDetailImageActive;
-          renderAssetManagement();
-        });
+      const detailToggle = view.querySelector('[data-detail-image-toggle]');
+      detailToggle?.addEventListener('click', () => {
+        stopAssetDetailMediaPlayback();
+        isAssetDetailImageActive = !isAssetDetailImageActive;
+        if (isAssetDetailImageActive) view.dataset.profileTypingStarted = String(performance.now());
+        renderAssetManagement();
       });
+      if (restoreDetailToggleFocus) detailToggle?.focus({ preventScroll: true });
+      animateAssetProfileTyping(view.querySelector('.asset-detail-profile'), Number(view.dataset.profileTypingStarted));
       const variationActionsToggle = view.querySelector('.asset-management-detail-variations-title');
       variationActionsToggle?.addEventListener('click', () => {
         const isExpanded = variationActionsToggle.getAttribute('aria-expanded') === 'true';
@@ -1216,8 +1306,9 @@
       getAssetConceptAnotherItems(activePrompt, activeAssetVariantId).forEach(item => {
         if (!getPromptImageSource(item, assetImageOrientation)) loadAssetImageItem(item, assetImageOrientation);
       });
-      renderAssetIcon(activePrompt, view.querySelector('.asset-management-detail-icon')).then(() => {
-        bindAssetDetailIconAction(activePrompt, view.querySelector('.asset-management-detail-icon'));
+      const detailIcon = view.querySelector('.asset-management-detail-icon');
+      renderAssetIcon(activePrompt, detailIcon).then(() => {
+        if (detailIcon?.isConnected) bindAssetDetailIconAction(activePrompt, detailIcon);
       });
       renderAssetAnotherConfirmIcon(activePrompt, view.querySelector('.asset-another-confirm-glyph'));
       return;

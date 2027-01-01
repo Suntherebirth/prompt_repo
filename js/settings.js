@@ -16,7 +16,7 @@
     renderAssetManagement();
     renderPromptDescriptionPreview();
     renderLibraryHeader();
-    showToast('카드를 랜덤으로 배열했습니다');
+    showToast('무작위!');
   }
 
   function getPreviewTransitionModeLabel(mode) {
@@ -315,12 +315,23 @@
     stage1Hotspot?.addEventListener('pointerdown', event => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       sortSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      stage1Hotspot.setPointerCapture?.(event.pointerId);
+    });
+    stage1Hotspot?.addEventListener('pointermove', event => {
+      if (!sortSwipe || sortSwipe.id !== event.pointerId) return;
+      if (event.clientY - sortSwipe.y > 8
+        && Math.abs(event.clientY - sortSwipe.y) > Math.abs(event.clientX - sortSwipe.x)) {
+        event.preventDefault();
+      }
     });
     stage1Hotspot?.addEventListener('pointerup', event => {
       if (!sortSwipe || sortSwipe.id !== event.pointerId) return;
       const deltaX = event.clientX - sortSwipe.x;
       const deltaY = event.clientY - sortSwipe.y;
       sortSwipe = null;
+      if (stage1Hotspot.hasPointerCapture?.(event.pointerId)) {
+        stage1Hotspot.releasePointerCapture(event.pointerId);
+      }
       if (deltaY < 48 || Math.abs(deltaY) <= Math.abs(deltaX) * 1.25) return;
       stage1Hotspot.dataset.suppressClickUntil = String(Date.now() + 500);
       randomizePromptCardOrder();
