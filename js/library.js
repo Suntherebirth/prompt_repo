@@ -1207,7 +1207,11 @@
         view.classList.add('asset-detail-entering');
       }
       view.querySelector('.asset-management-detail-layout')?.addEventListener('click', event => {
-        if (isAssetDetailImageActive || event.target.closest?.('.asset-management-detail-tags')) return;
+        if (
+          isAssetDetailImageActive
+          || event.target.closest?.('.asset-management-detail-tags')
+          || event.target.closest?.('.asset-management-variation-card')
+        ) return;
         event.preventDefault();
         event.stopPropagation();
         event.stopImmediatePropagation();
@@ -1277,13 +1281,13 @@
       });
       view.querySelectorAll('.asset-management-variation-card').forEach(card => {
         card.addEventListener('click', event => {
-          if (event.target.closest?.('.asset-concept-another-hotspot')) {
+          if (!isAssetDetailImageActive && event.target.closest?.('.asset-concept-another-hotspot')) {
             event.preventDefault();
             event.stopPropagation();
             openAssetAnotherModal(activePrompt.id, card.dataset.variantId);
             return;
           }
-          if (card.dataset.missingConcept === '1') {
+          if (!isAssetDetailImageActive && card.dataset.missingConcept === '1') {
             const anotherId = card.dataset.variantId === detailVariantId ? activeAssetAnotherId : '';
             if (event.target.closest?.('.asset-missing-irp-hotspot')) {
               event.preventDefault();

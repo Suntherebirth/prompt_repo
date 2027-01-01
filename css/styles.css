@@ -1334,9 +1334,28 @@
       flex-direction: column;
       min-height: 0;
       padding-bottom: 0;
+      overflow: hidden;
+    }
+
+    .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-layout:not(.is-profile-layout) .asset-management-detail-variations-header {
+      flex: 0 0 auto;
+    }
+
+    .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-layout:not(.is-profile-layout) .asset-management-variation-grid {
+      flex: 1 1 auto;
+      min-height: 0;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-auto-rows: max-content;
+      align-content: start;
+      padding-right: 4px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      scrollbar-gutter: stable;
     }
 
     .asset-management-view[data-image-orientation="portrait"] .asset-management-detail-info {
+      flex: 0 0 auto;
       margin-top: auto;
     }
 
@@ -2124,13 +2143,41 @@
       scroll-snap-align: start;
     }
 
+    .is-profile-layout .asset-management-variation-card .asset-concept-another-hotspot,
+    .is-profile-layout .asset-management-variation-card .asset-missing-irp-hotspot {
+      display: none;
+      pointer-events: none;
+    }
+
     .asset-management-view[data-image-orientation="portrait"] .is-profile-layout .asset-management-variation-card > .asset-crop-image-frame,
     .asset-management-view[data-image-orientation="portrait"] .is-profile-layout .asset-management-variation-card > img,
     .asset-management-view[data-image-orientation="portrait"] .is-profile-layout .asset-management-variation-card > .empty-state {
+      min-height: 0;
+      max-height: 69px;
       width: 52px;
       height: 69px;
       aspect-ratio: 3 / 4;
       flex: 0 0 69px;
+      overflow: hidden;
+    }
+
+    .asset-management-view[data-image-orientation="landscape"] .is-profile-layout .asset-management-variation-card > .asset-crop-image-frame,
+    .asset-management-view[data-image-orientation="landscape"] .is-profile-layout .asset-management-variation-card > img,
+    .asset-management-view[data-image-orientation="landscape"] .is-profile-layout .asset-management-variation-card > .empty-state {
+      min-height: 0;
+      max-height: 39px;
+      width: 52px;
+      height: 39px;
+      aspect-ratio: 4 / 3;
+      flex: 0 0 39px;
+      overflow: hidden;
+    }
+
+    .is-profile-layout .asset-management-variation-card .asset-management-missing-mark {
+      max-width: 100%;
+      max-height: 100%;
+      font-size: 1.25rem;
+      line-height: 1;
     }
 
     .asset-management-view[data-image-orientation] .is-profile-layout .asset-management-variation-card > .asset-management-variation-name {
@@ -2252,9 +2299,13 @@
     }
 
     .asset-management-variation-card .empty-state {
+      box-sizing: border-box;
       display: flex;
+      min-height: 0;
+      padding: 0;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
     }
 
     .asset-management-variation-card[data-orientation="landscape"] {
